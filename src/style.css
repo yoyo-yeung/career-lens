@@ -1,0 +1,230 @@
+@import "tailwindcss";
+:root {
+  font:
+    14px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  color: #182237;
+  background: #f6f8fc;
+  --Applied: #4266f5;
+  --Interview: #9560eb;
+  --Offer: #12af83;
+  --Rejected: #fa757a;
+}
+button,
+select {
+  cursor: pointer;
+}
+button:hover {
+  color: #3159ed;
+}
+.wrap {
+  width: min(1160px, 92%);
+  margin: auto;
+}
+header {
+  background: white;
+  border-bottom: 1px solid #e4e8ef;
+}
+.logo,
+nav button,
+.demo,
+.control,
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 550;
+}
+.logo {
+  font-weight: 740;
+  letter-spacing: -1px;
+  font-size: 23px;
+  height: 72px;
+}
+nav {
+  margin-right: auto;
+  margin-left: 55px;
+}
+nav button {
+  height: 72px;
+  border-block: 3px solid transparent;
+  color: #606c81;
+  padding: 0 5px;
+}
+nav [aria-current] {
+  color: #3159ed;
+  border-bottom-color: currentColor;
+}
+.demo {
+  color: #3856bf;
+  background: #edf2ff;
+  padding: 6px 12px;
+  border-radius: 30px;
+  font-size: 13px;
+}
+main.wrap {
+  padding: 32px 0 52px;
+  grid-template-columns: minmax(0, 1fr);
+}
+h1 {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -1px;
+}
+p {
+  color: #66738a;
+}
+.control,
+.card {
+  background: white;
+  border: 1px solid #e2e7f0;
+  box-shadow: 0 2px 4px #14285504;
+}
+.control {
+  padding: 10px 14px;
+  border-radius: 9px;
+  color: #39465d;
+  min-width: 0;
+}
+.control:focus-within {
+  outline: 2px solid var(--Applied);
+}
+input {
+  outline: none;
+  width: 100%;
+  min-width: 0;
+}
+.card {
+  border-radius: 15px;
+}
+.metric {
+  display: flex;
+  gap: 16px;
+  padding: 22px;
+  align-items: center;
+  font-weight: 500;
+}
+.icon,
+.mark,
+.ringchart,
+.ringchart div {
+  display: grid;
+  place-content: center;
+  flex: none;
+}
+.icon {
+  background: color-mix(in srgb, currentColor 11%, white);
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+}
+strong {
+  display: block;
+  font-size: 29px;
+  line-height: 1.2;
+  color: #172239;
+  letter-spacing: -1px;
+}
+.metric strong {
+  margin-top: 4px;
+}
+h2 {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.45px;
+}
+.ringchart {
+  width: 164px;
+  height: 164px;
+  border-radius: 50%;
+}
+.ringchart div {
+  width: 122px;
+  height: 122px;
+  border-radius: 50%;
+  background: white;
+  text-align: center;
+}
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+}
+th,
+td {
+  padding: 14px 24px;
+  border-top: 1px solid #edf0f6;
+  color: #46536a;
+}
+th {
+  background: #f9fafe;
+  color: #657189;
+  font-weight: 550;
+  font-size: 13px;
+  padding-block: 10px;
+}
+b {
+  color: #1a253a;
+  font-weight: 600;
+}
+.mark {
+  border-radius: 9px;
+  width: 32px;
+  height: 32px;
+  color: white;
+  font-weight: bold;
+  font-size: 17px;
+}
+.badge {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  gap: 6px;
+  background: color-mix(in srgb, currentColor 9%, white);
+}
+.badge .dot {
+  width: 6px;
+  height: 6px;
+}
+.Applied {
+  color: #305ad4;
+}
+.Interview {
+  color: #7b41ce;
+}
+.Rejected {
+  color: #c53747;
+}
+.Offer {
+  color: #007959;
+}
+@media (max-width: 850px) {
+  nav {
+    order: 3;
+    margin: 0;
+    width: 100%;
+  }
+  nav button {
+    height: 48px;
+  }
+  .logo {
+    height: 60px;
+  }
+  .metric {
+    flex-direction: column;
+    align-items: start;
+    padding: 15px;
+    gap: 10px;
+  }
+  main.wrap {
+    padding-top: 18px;
+  }
+  th,
+  td {
+    padding: 12px;
+  }
+}

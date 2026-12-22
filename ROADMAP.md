@@ -1,0 +1,26 @@
+# CareerLens roadmap
+
+## 1. Foundation
+
+- [x] Static Pages build, strict TypeScript, linting, formatting and automated tests
+- [x] Responsive sample dashboard and searchable application list
+- [x] Shared schema, repository contract and read-only Dexie adapter
+
+## 2. Personal records and portability
+
+- [ ] Separate personal workspace with local create, edit, delete and stage history
+- [ ] CSV import and export with mapping, validation, duplicate handling and safe spreadsheet output
+- [ ] Complete versioned JSON backup and restore with preview, migration, round-trip and rollback tests
+- [ ] Verify storage failure handling and sample isolation before enabling personal use
+
+## 3. Capture and insights
+
+- [ ] Extract candidate fields from pasted job advertisements with evidence and user review
+- [ ] Suggest recruitment updates from pasted emails using deterministic matching
+- [ ] Calculate response times and stage conversions from recorded events
+
+## 4. Optional providers
+
+- [ ] Evaluate browser-only Gmail and Outlook access with scoped consent and disconnect controls
+- [ ] Offer opt-in OpenRouter assistance with payload review and validated suggestions
+- [ ] Test the full local workflow with all providers disconnected
