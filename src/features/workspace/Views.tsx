@@ -69,6 +69,7 @@ function logo(j: JobApplication) {
   return (
     <span
       className="monogram"
+      aria-hidden="true"
       style={{
         background: "hsl(" + j.company.charCodeAt(0) * 47 + " 52% 42%)",
       }}

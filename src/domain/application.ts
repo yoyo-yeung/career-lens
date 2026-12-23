@@ -1,3 +1,4 @@
+import type { PortableState } from "./portable-state";
 import { z } from "zod";
 export const stages = ["Applied", "Interview", "Offer", "Rejected"] as const;
 export const applicationSchema = z.object({
@@ -88,7 +89,7 @@ export const applicationActivitySchema = z
     previousStatus: status.optional(),
     newStatus: status.optional(),
     description: text,
-    source: z.enum(["manual", "demo", "migration", "undo"]),
+    source: z.enum(["manual", "demo", "migration", "undo", "csv"]),
     timestamp: z.iso.datetime(),
   })
   .refine(
@@ -98,10 +99,12 @@ export const applicationActivitySchema = z
   );
 export type ApplicationActivity = z.infer<typeof applicationActivitySchema>;
 export type Snapshot = {
+  portable?: PortableState;
   jobs: JobApplication[];
   activities: ApplicationActivity[];
 };
 export type Changes = {
+  portable?: PortableState;
   save?: JobApplication[];
   remove?: string[];
   append?: ApplicationActivity[];

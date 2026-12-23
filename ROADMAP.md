@@ -12,8 +12,8 @@
 - [x] Kanban, keyboard status controls, sortable table, search, filters and bulk editing
 - [x] Follow-up reminders, duplicate review, notes, tags and CV versions
 - [x] Responsive light and dark modes and isolated editable demo
-- [ ] CSV import and export with mapping, validation, duplicate handling and safe spreadsheet output
-- [ ] Complete versioned JSON backup and restore with preview, migration, round-trip and rollback tests
+- [x] CSV import and export with mapping, validation, duplicate handling and safe spreadsheet output
+- [x] Complete versioned JSON backup and restore with preview, migration, round-trip and rollback tests
 - [x] Verify storage failure handling and sample isolation
 
 ## 3. Capture and insights

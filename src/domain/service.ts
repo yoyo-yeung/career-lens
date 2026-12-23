@@ -4,6 +4,7 @@ import {
   type Draft,
   type ApplicationRepository,
   type Snapshot,
+  type Changes,
   type ApplicationActivity,
 } from "./application";
 const normalized = (s?: string) => s?.trim().toLowerCase().replace(/\s+/g, " ");
@@ -64,6 +65,18 @@ export class ApplicationService {
   ) {}
   read() {
     return this.repo.read();
+  }
+  async applyPortability(
+    expected: Snapshot,
+    plan: (current: Snapshot) => Changes,
+  ) {
+    await this.repo.commit((current) => {
+      if (JSON.stringify(current) !== JSON.stringify(expected))
+        throw new Error(
+          "Workspace changed since the preview. Close and reopen Data portability.",
+        );
+      return plan(current);
+    });
   }
   async create(draft: Draft, allowDuplicate = false) {
     const now = new Date().toISOString();
@@ -175,11 +188,16 @@ export class ApplicationService {
   async delete(targets: JobApplication[]): Promise<Undo> {
     const remove = targets.map((j) => j.id);
     let history: ApplicationActivity[] = [];
+    let emailMatches: NonNullable<Snapshot["portable"]>["emailMatches"] = [];
     await this.repo.commit((current) => {
       check(current, targets);
       history = current.activities.filter((a) =>
         remove.includes(a.applicationId),
       );
+      emailMatches =
+        current.portable?.emailMatches.filter((m) =>
+          remove.includes(m.applicationId),
+        ) ?? [];
       return { remove };
     });
     return async () =>
@@ -189,6 +207,17 @@ export class ApplicationService {
         const save = targets.map((j) => ({ ...j, updatedAt: nextTime(j) }));
         return {
           save,
+          ...(emailMatches.length
+            ? {
+                portable: {
+                  ...current.portable,
+                  emailMatches: [
+                    ...(current.portable?.emailMatches ?? []),
+                    ...emailMatches,
+                  ],
+                },
+              }
+            : {}),
           append: [
             ...history,
             ...save.map((j) =>

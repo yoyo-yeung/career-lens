@@ -14,13 +14,13 @@ Vite builds static HTML, JavaScript and Tailwind CSS for the configurable Pages 
 
 Dexie owns `careerlens:applications` and `careerlens:demo`. The demo seeds only when its database is first created. Pages projects on one origin share a storage boundary. Namespacing avoids accidental collisions but cannot isolate data from other scripts on that origin. Clearing browser data can remove records.
 
-Version 1 indexes applications by ID and submission date. Version 2 adds a status index and activities indexed by ID and application ID. Its upgrade validates legacy records, retains IDs and dates, maps stage to status, and records migration time as the first tracked timestamp. Missing values remain absent. Future migrations should append a version and test rollback.
+Version 1 indexes applications by ID and submission date. Version 2 adds a status index and activities indexed by ID and application ID. Its upgrade validates legacy records, retains IDs and dates, maps stage to status, and records migration time as the first tracked timestamp. Missing values remain absent. Version 3 adds a settings store for portable workspace preferences and minimal email-match identifiers. Future migrations should append a version and test rollback.
 
 All statuses support arbitrary transitions. Undo writes a compensating status transition. Deletion removes related events. The latest undo callback retains the deleted record and history in memory until another successful write, refresh or workspace switch. Restoration adds a timeline event.
 
-## Portability plan
+## Portability
 
-Use Papa Parse for CSV with a mapping preview, row errors, duplicate review and spreadsheet formula safeguards. Versioned JSON must round-trip all user data including IDs, history, settings and provenance. Exclude credentials. Validate and migrate a backup before confirmation and transactional restore. Test rollback on failure.
+The portability feature uses Papa Parse for CSV and Zod for full JSON validation. Preview decisions are applied through the repository transaction after checking the snapshot is unchanged. Versioned JSON restores application IDs, history, preferences and minimal email-match records. See [data portability](data-portability.md) for the file schemas and restore semantics.
 
 ## Input and integration boundaries
 

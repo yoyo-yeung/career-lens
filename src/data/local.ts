@@ -1,3 +1,4 @@
+import { portableStateSchema } from "../domain/portable-state";
 import Dexie from "dexie";
 import {
   applicationSchema,
@@ -45,6 +46,7 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
             ),
           );
       });
+    db.version(3).stores({ settings: "id" });
     if (seed.length)
       db.on("populate", async (tx) => {
         const jobs = jobApplicationSchema.array().parse(seed);
@@ -68,18 +70,20 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
     const activities = applicationActivitySchema
       .array()
       .parse(await this.db.table("activities").toArray());
-    return { jobs, activities };
+    const entry = await this.db.table("settings").get("portable");
+    return {
+      jobs,
+      activities,
+      ...(entry ? { portable: portableStateSchema.parse(entry.value) } : {}),
+    };
   }
   read() {
     return this.db.transaction("r", this.db.tables, () => this.snapshot());
   }
   commit(plan: (current: Snapshot) => Changes) {
     return this.db.transaction("rw", this.db.tables, async () => {
-      const {
-        save = [],
-        remove = [],
-        append = [],
-      } = plan(await this.snapshot());
+      const current = await this.snapshot();
+      const { portable, save = [], remove = [], append = [] } = plan(current);
       const jobs = this.db.table("applications"),
         events = this.db.table("activities");
       await jobs.bulkDelete(remove);
@@ -87,6 +91,21 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
         await events.where("applicationId").anyOf(remove).delete();
       await jobs.bulkPut(jobApplicationSchema.array().parse(save));
       await events.bulkAdd(applicationActivitySchema.array().parse(append));
+      const state = portable ?? current.portable;
+      if (state) {
+        const removed = new Set(
+          remove.filter((id) => !save.some((j) => j.id === id)),
+        );
+        await this.db.table("settings").put({
+          id: "portable",
+          value: portableStateSchema.parse({
+            ...state,
+            emailMatches: state.emailMatches.filter(
+              (m) => !removed.has(m.applicationId),
+            ),
+          }),
+        });
+      }
     });
   }
 }

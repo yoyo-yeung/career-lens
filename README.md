@@ -13,9 +13,17 @@ A local-first job application manager for the browser. No server logic, accounts
 
 ## Data and demo
 
-Personal records live in IndexedDB for this browser profile and origin and survive refreshes. Clearing site data can remove records. CSV transfer and complete JSON backup and restore are planned.
+Personal records live in IndexedDB for this browser profile and origin and survive refreshes. Clearing site data can remove records. Open **Import / export** to transfer records using CSV or migrate complete workspace state with a JSON backup.
 
 **Try demo data** opens a separate editable fictional board. **Sample dashboard** displays the fixed analytics example.
+
+## Import, export and backup
+
+- Export all, selected or filtered applications, download a blank CSV template or export activity history. Sensitive CSV columns can be excluded.
+- Import CSV with automatic/manual mapping, date and salary normalisation, validated previews and per-row conflict decisions.
+- Download a complete versioned JSON backup and restore by merging application IDs or replacing the workspace with explicit confirmation.
+
+See [data portability](docs/data-portability.md) for the stable schema, escaping, duplicate rules and restoration behaviour.
 
 ## Run locally
 

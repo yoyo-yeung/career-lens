@@ -493,3 +493,89 @@
     }
   }
 }
+.workspace .portability {
+  width: min(900px, 100%);
+  height: 100dvh;
+}
+.workspace .port-body {
+  padding: 22px;
+  display: grid;
+  gap: 16px;
+}
+.workspace .port-body h3 {
+  margin: 10px 0 0;
+  font-size: 17px;
+}
+.workspace .port-body summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.workspace .export-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.workspace .export-actions button {
+  border: 1px solid var(--line);
+  padding: 12px;
+  background: var(--base);
+  text-align: left;
+}
+.workspace .export-actions svg {
+  width: 18px;
+  flex: none;
+}
+.workspace .export-fields,
+.workspace .mapping {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.workspace .filedrop {
+  border: 2px dashed var(--line);
+  border-radius: 12px;
+  padding: 24px;
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  background: var(--base);
+}
+.workspace .port-options {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.workspace .port-options label {
+  flex: 1;
+  min-width: 150px;
+}
+.workspace .previewrows {
+  display: grid;
+  gap: 10px;
+}
+.workspace .previewrows section {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.workspace .previewrows b {
+  color: var(--ink);
+}
+.workspace .previewrows dl div {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) 2fr;
+  gap: 8px;
+  padding: 4px;
+}
+.workspace .previewrows dd {
+  white-space: pre-wrap;
+}
+.workspace .port-body .primary {
+  justify-self: start;
+}

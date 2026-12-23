@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { create } from "zustand";
 import { ZodError } from "zod";
 import {
@@ -28,6 +28,8 @@ import {
   type Status,
 } from "../../domain/application";
 import { ApplicationService, type Undo } from "../../domain/service";
+
+import type { Changes } from "../../domain/application";
 import { Board, Table } from "./Views";
 import { Panel } from "./Panel";
 import {
@@ -39,6 +41,11 @@ import {
 } from "./query";
 import "./workspace.css";
 
+const Portability = lazy(() =>
+  import("../portability/Portability").then((module) => ({
+    default: module.Portability,
+  })),
+);
 const useLayout = create<{ dark: boolean; table: boolean }>(() => ({
   dark: window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false,
   table: false,
@@ -52,6 +59,7 @@ function message(err: unknown) {
   return "Local storage unavailable. Check browser permissions and free space, then reload.";
 }
 export function Workspace({ demo }: { demo: boolean }) {
+  const [portability, setPortability] = useState(false);
   const [data, setData] = useState<Snapshot>();
   const service = useRef<ApplicationService | null>(null);
   const lock = useRef(false);
@@ -79,7 +87,11 @@ export function Workspace({ demo }: { demo: boolean }) {
     api
       .read()
       .then((result) => {
-        if (live) setData(result);
+        if (live) {
+          setData(result);
+          if (result.portable?.preferences)
+            useLayout.setState(result.portable.preferences);
+        }
       })
       .catch((err) => {
         if (live) setError(message(err));
@@ -104,6 +116,48 @@ export function Workspace({ demo }: { demo: boolean }) {
       setUndo(() => action || undefined);
       setPanel(undefined);
       setSelected([]);
+      setData(await api.read());
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  async function commitPortability(plan: (current: Snapshot) => Changes) {
+    const api = service.current;
+    if (!api || !data || lock.current)
+      throw new Error("Workspace is busy. Try again.");
+    lock.current = true;
+    setBusy(true);
+    try {
+      await api.applyPortability(data, plan);
+      const result = await api.read();
+      setData(result);
+      setUndo(undefined);
+      setSelected([]);
+      setFilters({});
+      setDue(false);
+      if (result.portable?.preferences)
+        useLayout.setState(result.portable.preferences);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  async function changeLayout(next: { dark: boolean; table: boolean }) {
+    const api = service.current;
+    if (!api || !data || lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      await api.applyPortability(data, (current) => ({
+        portable: {
+          preferences: next,
+          emailMatches: current.portable?.emailMatches ?? [],
+        },
+      }));
+      useLayout.setState(next);
       setData(await api.read());
     } catch (err) {
       setError(message(err));
@@ -253,9 +307,13 @@ export function Workspace({ demo }: { demo: boolean }) {
               ? "Demo mode · Fictional data"
               : "Personal · Stored in this browser"}
           </small>
+          <button disabled={!data || busy} onClick={() => setPortability(true)}>
+            Import / export
+          </button>
           <button
             aria-label={dark ? "Light mode" : "Dark mode"}
-            onClick={() => useLayout.setState({ dark: !dark })}
+            disabled={!data || busy}
+            onClick={() => void changeLayout({ dark: !dark, table })}
           >
             {dark ? <Sun /> : <Moon />}
           </button>
@@ -289,14 +347,16 @@ export function Workspace({ demo }: { demo: boolean }) {
           <div className="tabs">
             <button
               aria-pressed={!table}
-              onClick={() => useLayout.setState({ table: false })}
+              disabled={!data || busy}
+              onClick={() => void changeLayout({ dark, table: false })}
             >
               <Columns3 />
               Board
             </button>
             <button
               aria-pressed={table}
-              onClick={() => useLayout.setState({ table: true })}
+              disabled={!data || busy}
+              onClick={() => void changeLayout({ dark, table: true })}
             >
               <List />
               Table
@@ -421,6 +481,19 @@ export function Workspace({ demo }: { demo: boolean }) {
           </>
         )}
       </main>
+      {portability && data && (
+        <Suspense fallback={<p role="status">Opening data portability…</p>}>
+          <Portability
+            data={data}
+            filtered={rows}
+            selected={targets}
+            preferences={{ dark, table }}
+            demo={demo}
+            close={() => setPortability(false)}
+            commit={commitPortability}
+          />
+        </Suspense>
+      )}
       {panel && data && (
         <Panel
           job={panel === "new" ? undefined : panel}
