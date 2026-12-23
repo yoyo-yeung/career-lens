@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { withoutUrlCredentials } from "./url";
 import { jobApplicationSchema, type JobApplication } from "./application";
 import {
   extractionFields,
@@ -140,6 +141,12 @@ function put(
     (Array.isArray(value) && !value.length)
   )
     return;
+  if (
+    field === "url" &&
+    typeof value === "string" &&
+    withoutUrlCredentials(value) !== value
+  )
+    return;
   const parsed = jobApplicationSchema.shape[field].safeParse(value);
   if (!parsed.success) return;
   if (field === "url" && typeof parsed.data === "string") {
@@ -269,7 +276,7 @@ function structured(
   set("source", asString(posting.applicationSource), posting.applicationSource);
 }
 function period(value: string) {
-  if (/\b(?:annual(?:ly)?|year(?:ly)?|annum|p\.a\.)\b/i.test(value))
+  if (/\b(?:annual(?:ly)?|year(?:ly)?|annum)\b|\bp\.a\.(?=\s|$)/i.test(value))
     return "year";
   if (/\b(?:daily|day)\b/i.test(value)) return "day";
   if (/\b(?:hourly|hour|hr)\b/i.test(value)) return "hour";
@@ -286,16 +293,21 @@ const currencyCodes: Record<string, string> = {
 function salaryFromLine(line: string) {
   const amountText = line
     .replace(
-      /^(?:salary|pay|rate|compensation|remuneration)\b\s*[:=-]?\s*/i,
+      /^(?:salary|pay|rate|compensation|remuneration)\b\s*(?:[:=]|-\s+)?\s*/i,
       "",
     )
-    .replace(/^(?:up to|maximum|from|minimum|starting at)\s*[:=-]?\s*/i, "");
+    .replace(/^(?:up to|maximum|from|minimum|starting at)\s*[:=]?\s*/i, "");
   const found =
     /^(?:(GBP|USD|EUR|CAD|AUD|CHF|INR|JPY|US\$|CA\$|AU\$|£|€|\$)\s*)?(\d[\d,]*(?:\.\d+)?)(\s*[kK])?(?:\s*(?:[-–—]|to)\s*(?:(GBP|USD|EUR|CAD|AUD|CHF|INR|JPY|US\$|CA\$|AU\$|£|€|\$)\s*)?(\d[\d,]*(?:\.\d+)?)(\s*[kK])?)?(?:\s*(GBP|USD|EUR|CAD|AUD|CHF|INR|JPY))?/i.exec(
       amountText,
     );
   if (!found || /^\s*%/.test(amountText.slice(found[0].length))) return;
   const [, a, low, lowK, b, high, highK, end] = found;
+  const validAmount = /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/;
+  if (!validAmount.test(low!) || (high && !validAmount.test(high))) return;
+  // Do not interpret a malformed or unsupported range as a single amount.
+  if (/^\s*(?:[-–—]|to\b|[.,]\d)/i.test(amountText.slice(found[0].length)))
+    return;
   const currencies = [a, b, end]
     .filter(Boolean)
     .map((c) => currencyCodes[c!.toUpperCase()] ?? c!.toUpperCase());
@@ -316,7 +328,11 @@ function salaryFromLine(line: string) {
     return;
   const number = (v: string, k?: string) =>
     Number(v.replace(/,/g, "")) * (k ? 1000 : 1);
-  const min = number(low!, lowK ?? highK),
+  const min = number(
+      low!,
+      lowK ??
+        (highK && Number(low!.replace(/,/g, "")) < 1000 ? highK : undefined),
+    ),
     max = high ? number(high, highK) : min;
   if (!Number.isFinite(min) || !Number.isFinite(max) || min > max) return;
   if (/\b(?:up to|maximum)\b/i.test(line) && !high)
@@ -441,6 +457,18 @@ function deterministic(result: ExtractionResult, text: string) {
       result.warnings.push(
         "Multiple different salary statements found. Enter the applicable pay range manually.",
       );
+    else if (
+      (result.fields.currency &&
+        first.salary.currency &&
+        result.fields.currency.toUpperCase() !==
+          first.salary.currency.toUpperCase()) ||
+      (result.fields.salaryPeriod &&
+        first.salary.salaryPeriod &&
+        result.fields.salaryPeriod !== first.salary.salaryPeriod)
+    )
+      result.warnings.push(
+        "Structured and text salary details conflict. Enter the applicable pay range manually.",
+      );
     else
       for (const [field, value] of Object.entries(first.salary))
         put(
@@ -499,8 +527,7 @@ export class JobExtractionService {
       if (
         valid.success &&
         valid.data &&
-        !new URL(valid.data).username &&
-        !new URL(valid.data).password
+        withoutUrlCredentials(input.url.trim()) === input.url.trim()
       ) {
         result.fields.url = valid.data;
         result.provenance.url = {
@@ -571,6 +598,19 @@ export class JobExtractionService {
       ) {
         const checked = this.extract({ text: evidence });
         if (checked.fields[field] !== value) continue;
+        if (
+          ["salaryMin", "salaryMax", "currency", "salaryPeriod"].includes(
+            field,
+          ) &&
+          ((checked.fields.currency &&
+            next.fields.currency &&
+            checked.fields.currency.toUpperCase() !==
+              next.fields.currency.toUpperCase()) ||
+            (checked.fields.salaryPeriod &&
+              next.fields.salaryPeriod &&
+              checked.fields.salaryPeriod !== next.fields.salaryPeriod))
+        )
+          continue;
       } else if (
         typeof value === "string" &&
         !evidence.toLowerCase().includes(value.toLowerCase())
@@ -586,6 +626,21 @@ export class JobExtractionService {
       )
         continue;
       put(next, field, value, "openrouter", evidence, false);
+    }
+    if (
+      next.fields.salaryMin !== undefined &&
+      next.fields.salaryMax !== undefined &&
+      next.fields.salaryMin > next.fields.salaryMax
+    ) {
+      for (const field of ["salaryMin", "salaryMax"] as const) {
+        if (result.fields[field] === undefined) {
+          delete next.fields[field];
+          delete next.provenance[field];
+        }
+      }
+      next.warnings.push(
+        "AI salary suggestions conflict with the available bounds. Verify salary manually.",
+      );
     }
     return next;
   }
@@ -624,7 +679,7 @@ export async function retrieveAdvertisement(
   } catch (e) {
     if (signal?.aborted) throw e;
     throw new Error(
-      "URL retrieval failed. The site may block browser access or require sign-in. Paste the job description or JSON-LD manually. A browser extension is planned.",
+      "URL retrieval failed. The site may block browser access or require sign-in. Paste the job description or JSON-LD manually. You can also use the browser extension.",
       { cause: e },
     );
   }

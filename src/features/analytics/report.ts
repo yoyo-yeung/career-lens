@@ -170,7 +170,7 @@ export function reportCsv(
     "\uFEFF" +
     Papa.unparse(
       { fields: [...reportColumns], data },
-      { escapeFormulae: /^(?:\s*[=+\-@]|[\t\r\n])/ },
+      { escapeFormulae: /^(?:\s*[=+\-@＝＋－＠]|[\t\r\n])/ },
     )
   );
 }

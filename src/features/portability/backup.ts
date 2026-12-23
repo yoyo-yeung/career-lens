@@ -29,6 +29,32 @@ function unique(ids: string[], label: string) {
   if (new Set(ids).size !== ids.length)
     throw new Error("Duplicate " + label + " ID in backup.");
 }
+function checkMessageConflicts(
+  retained: PortableState["emailMatches"],
+  incoming: PortableState["emailMatches"],
+) {
+  const accountsByMessage = new Map<string, Set<string | undefined>>();
+  for (const match of retained) {
+    const key = JSON.stringify([match.provider, match.messageId]);
+    const accounts = accountsByMessage.get(key) ?? new Set();
+    accounts.add(match.accountKey);
+    accountsByMessage.set(key, accounts);
+  }
+  for (const match of incoming) {
+    const accounts = accountsByMessage.get(
+      JSON.stringify([match.provider, match.messageId]),
+    );
+    if (
+      accounts &&
+      (accounts.has(match.accountKey) ||
+        accounts.has(undefined) ||
+        !match.accountKey)
+    )
+      throw new Error(
+        "Email message is already matched to an unrelated local application.",
+      );
+  }
+}
 export function validateBackup(input: unknown): Backup {
   const version = z
     .object({ format: z.literal("CareerLens"), version: z.number() })
@@ -118,6 +144,7 @@ export function planRestore(
     emailMatches.map((m) => m.id),
     "email match",
   );
+  checkMessageConflicts(retainedMatches, backup.portable.emailMatches);
   return {
     remove,
     save: backup.jobs,

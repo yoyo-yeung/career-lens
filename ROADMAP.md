@@ -28,4 +28,9 @@
 
 - [x] Browser-only Gmail and Outlook adapters, consent and disconnect controls (live registration/verification pending)
 - [x] Offer opt-in OpenRouter assistance with payload review and validated suggestions
-- [ ] Test the full local workflow with all providers disconnected
+- [x] Test the full local workflow with all providers disconnected
+- [x] Add regression confirmation for out-of-order updates and account-switch handling
+- [x] Audit application portability, security, analytics and extraction with synthetic regression cases
+- [x] Bound large workspace rendering and defer optional chart and Outlook loading
+- [ ] Validate live provider authorisation with registered dedicated test accounts
+- [ ] Verify the GitHub Pages release and CI run on the remote repository

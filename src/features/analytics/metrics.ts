@@ -1,3 +1,4 @@
+import { terminalStatuses } from "../../domain/application";
 import type {
   ApplicationActivity,
   JobApplication,
@@ -29,7 +30,7 @@ const meaningful = new Set<Status>([
   "Accepted",
   "Rejected",
 ]);
-const terminal = new Set<Status>(["Accepted", "Rejected", "Withdrawn"]);
+
 export function uniqueJobs(jobs: JobApplication[]) {
   const byId = new Map<string, JobApplication>();
   for (const job of jobs) {
@@ -153,9 +154,11 @@ function fact(
     offer:
       submitted &&
       (eligibleStatuses.has("Offer") || eligibleStatuses.has("Accepted")),
-    pending: submitted && !terminal.has(job.status),
+    pending: submitted && !terminalStatuses.has(job.status),
     followUp:
-      !!job.followUp && job.followUp <= today && !terminal.has(job.status),
+      !!job.followUp &&
+      job.followUp <= today &&
+      !terminalStatuses.has(job.status),
     responseDays: submitted
       ? duration(submissionDate, firstResponse)
       : undefined,
@@ -194,6 +197,9 @@ function rate(count: number, denominator: number): Rate {
     percent: denominator ? (100 * count) / denominator : null,
   };
 }
+function midpoint(low: number, high: number) {
+  return low + (high - low) / 2;
+}
 function median(values: number[]) {
   const sorted = [...values].sort((a, b) => a - b);
   const half = Math.floor(sorted.length / 2);
@@ -202,7 +208,7 @@ function median(values: number[]) {
     days: sorted.length
       ? sorted.length % 2
         ? sorted[half]!
-        : (sorted[half - 1]! + sorted[half]!) / 2
+        : midpoint(sorted[half - 1]!, sorted[half]!)
       : null,
   };
 }
@@ -372,10 +378,10 @@ const normalizePeriod = (value?: string) => {
 };
 function histogram(values: number[]) {
   if (!values.length) return [];
-  const min = Math.min(...values),
-    max = Math.max(...values);
-  if (min === max) return [{ from: min, to: max, count: values.length }];
+  const min = values.reduce((a, b) => Math.min(a, b)),
+    max = values.reduce((a, b) => Math.max(a, b));
   const width = (max - min) / 5;
+  if (width === 0) return [{ from: min, to: max, count: values.length }];
   const bins = Array.from({ length: 5 }, (_, i) => ({
     from: min + i * width,
     to: i === 4 ? max : min + (i + 1) * width,
@@ -410,7 +416,9 @@ export function salaryAnalysis(jobs: JobApplication[]) {
   const groups = [...grouped]
     .map(([name, list]) => {
       const midpoints = list.flatMap((r) =>
-        r.min !== undefined && r.max !== undefined ? [(r.min + r.max) / 2] : [],
+        r.min !== undefined && r.max !== undefined
+          ? [midpoint(r.min, r.max)]
+          : [],
       );
       const minimums = list.flatMap((r) =>
         r.min === undefined ? [] : [r.min],
@@ -422,8 +430,12 @@ export function salaryAnalysis(jobs: JobApplication[]) {
         name,
         count: list.length,
         complete: midpoints.length,
-        lowest: minimums.length ? Math.min(...minimums) : null,
-        highest: maximums.length ? Math.max(...maximums) : null,
+        lowest: minimums.length
+          ? minimums.reduce((a, b) => Math.min(a, b))
+          : null,
+        highest: maximums.length
+          ? maximums.reduce((a, b) => Math.max(a, b))
+          : null,
         median: median(midpoints).days,
         bins: histogram(midpoints),
       };

@@ -1,3 +1,4 @@
+import { withoutUrlCredentials } from "../../domain/url";
 import { provenanceSchema, extractionFields } from "../../domain/extraction";
 import Papa from "papaparse";
 import { z } from "zod";
@@ -9,7 +10,11 @@ import {
   type Snapshot,
   type Changes,
 } from "../../domain/application";
-import { activity } from "../../domain/service";
+import {
+  activity,
+  canonicalJobUrl,
+  normalizeMatchText,
+} from "../../domain/service";
 export const fields = [
   "id",
   "company",
@@ -56,7 +61,7 @@ export const sensitive: Field[] = [
   "provenance",
 ];
 const marker = "careerlens_csv_version";
-const dangerous = /^(?:\s*[=+\-@]|[\t\r\n]|')/;
+const dangerous = /^(?:\s*[=+\-@＝＋－＠]|[\t\r\n]|')/;
 const escape = (s: string) => (dangerous.test(s) ? "'" + s : s);
 const unescape = (s: string) =>
   s.startsWith("'") && dangerous.test(s.slice(1)) ? s.slice(1) : s;
@@ -76,7 +81,10 @@ export function exportCsv(jobs: JobApplication[], excluded: Field[] = []) {
     "\uFEFF" +
     Papa.unparse({
       fields: [marker, ...columns],
-      data: jobs.map((j) => ["1", ...columns.map((f) => cell(j[f]))]),
+      data: jobs.map((raw) => {
+        const job = jobApplicationSchema.parse(raw);
+        return ["1", ...columns.map((f) => cell(job[f]))];
+      }),
     })
   );
 }
@@ -179,7 +187,14 @@ function date(value: string, order: DateOrder) {
   }
   throw new Error("Use YYYY-MM-DD or the selected day/month/year order.");
 }
-function salary(value: string) {
+function salary(value: string, native: boolean) {
+  if (native && /^\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(value))
+    return {
+      amount: z.number().nonnegative().parse(Number(value)),
+      currency: undefined,
+    };
+  const prefix = /^(GBP|USD|EUR|[£$€])\s*/i.exec(value)?.[1];
+  const suffix = /\s*(GBP|USD|EUR)$/i.exec(value)?.[1];
   const cleaned = value
     .replace(/^(?:GBP|USD|EUR|[£$€])\s*/i, "")
     .replace(/\s*(?:GBP|USD|EUR)$/i, "")
@@ -188,7 +203,25 @@ function salary(value: string) {
     throw new Error(
       "Use a non-negative number, optionally with currency symbol or thousands commas.",
     );
-  return Number(cleaned.replace(/,/g, ""));
+  const code = (label?: string) =>
+    label === "£"
+      ? "GBP"
+      : label === "€"
+        ? "EUR"
+        : label === "$"
+          ? undefined
+          : label?.toUpperCase();
+  const first = code(prefix),
+    last = code(suffix);
+  if (first && last && first !== last)
+    throw new Error("Conflicting salary currencies.");
+  return {
+    amount: z
+      .number()
+      .nonnegative()
+      .parse(Number(cleaned.replace(/,/g, ""))),
+    currency: first ?? last,
+  };
 }
 export type ImportRow = {
   line: number;
@@ -206,6 +239,7 @@ export function previewCsv(
   return parsed.rows.map((row, i) => {
     const errors: string[] = [];
     const patch: Record<string, unknown> = {};
+    const salaryCurrencies = new Set<string>();
     if (row.length !== parsed.headers.length)
       errors.push("Column count differs from header.");
     for (const f of fields) {
@@ -218,9 +252,12 @@ export function previewCsv(
       try {
         if (f === "provenance")
           patch[f] = provenanceSchema.parse(JSON.parse(value));
-        else if (["salaryMin", "salaryMax", "expectedSalary"].includes(f))
-          patch[f] = salary(value);
-        else if (["applied", "deadline", "followUp"].includes(f))
+        else if (["salaryMin", "salaryMax", "expectedSalary"].includes(f)) {
+          const parsedSalary = salary(value, parsed.native);
+          patch[f] = parsedSalary.amount;
+          if (f !== "expectedSalary" && parsedSalary.currency)
+            salaryCurrencies.add(parsedSalary.currency);
+        } else if (["applied", "deadline", "followUp"].includes(f))
           patch[f] = date(value, order);
         else if (["requiredSkills", "desirableSkills", "tags"].includes(f))
           patch[f] = value.startsWith("[")
@@ -235,13 +272,25 @@ export function previewCsv(
           );
           if (!status) throw new Error("Unknown status");
           patch[f] = status;
-        } else patch[f] = value;
+        } else if (f === "url" && withoutUrlCredentials(value) !== value)
+          throw new Error("Remove embedded credentials from the job URL.");
+        else patch[f] = value;
       } catch (err) {
         errors.push(
           f + ": " + (err instanceof Error ? err.message : "Invalid value"),
         );
       }
     }
+    if (typeof patch.currency === "string") {
+      if (
+        salaryCurrencies.size &&
+        !salaryCurrencies.has(patch.currency.toUpperCase())
+      )
+        errors.push("Salary currency conflicts with the currency column.");
+    } else if (salaryCurrencies.size === 1)
+      patch.currency = [...salaryCurrencies][0];
+    if (salaryCurrencies.size > 1)
+      errors.push("Advertised salary bounds use different currencies.");
     const result = jobApplicationSchema.safeParse({
       id: crypto.randomUUID(),
       status: "Saved",
@@ -262,28 +311,18 @@ export function previewCsv(
     };
   });
 }
-const normalize = (s?: string) => s?.trim().toLowerCase().replace(/\s+/g, " ");
-function url(s?: string) {
-  if (!s) return;
-  try {
-    const u = new URL(s);
-    u.hash = "";
-    return u.href.replace(/\/$/, "");
-  } catch {
-    return;
-  }
-}
 function matchKeys(job: JobApplication) {
-  const company = normalize(job.company);
+  const company = normalizeMatchText(job.company);
   const strong = ["id:" + job.id];
-  if (job.url) strong.push("url:" + url(job.url));
+  if (job.url) strong.push("url:" + canonicalJobUrl(job.url));
   if (job.reference)
     strong.push(
-      "reference:" + JSON.stringify([company, normalize(job.reference)]),
+      "reference:" +
+        JSON.stringify([company, normalizeMatchText(job.reference)]),
     );
   return {
     strong,
-    weak: "title:" + JSON.stringify([company, normalize(job.role)]),
+    weak: "title:" + JSON.stringify([company, normalizeMatchText(job.role)]),
   };
 }
 class ImportIndex {
@@ -373,6 +412,20 @@ export function evaluateImport(
         if (!old)
           throw new Error(
             "Conflict changed on row " + row.line + "; reopen preview.",
+          );
+        if (
+          old.currency &&
+          row.patch.currency &&
+          old.currency.toUpperCase() !== row.patch.currency.toUpperCase() &&
+          ((row.patch.salaryMin !== undefined &&
+            row.patch.salaryMax === undefined &&
+            old.salaryMax !== undefined) ||
+            (row.patch.salaryMax !== undefined &&
+              row.patch.salaryMin === undefined &&
+              old.salaryMin !== undefined))
+        )
+          throw new Error(
+            "Currency changed for only one salary bound. Include both bounds or review the record manually.",
           );
         job = jobApplicationSchema.parse({
           ...old,

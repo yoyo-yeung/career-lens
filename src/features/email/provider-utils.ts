@@ -1,4 +1,8 @@
 import { z } from "zod";
+export const outlookRedirectUri = () =>
+  new URL(import.meta.env.BASE_URL + "email-redirect.html", location.origin)
+    .href;
+
 export class ExpiredTokenError extends Error {
   constructor() {
     super("Mailbox authorisation expired. Reconnect to continue.");

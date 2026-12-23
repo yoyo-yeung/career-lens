@@ -451,3 +451,23 @@ test("timestamp ordering uses actual instants rather than differing ISO fraction
       .interview.count,
   ).toBe(0);
 });
+
+test("salary summaries stay finite for large valid amounts", () => {
+  const report = salaryAnalysis([
+    job("large-1", {
+      salaryMin: 1e308,
+      salaryMax: 1.5e308,
+      currency: "GBP",
+      salaryPeriod: "year",
+    }),
+    job("large-2", {
+      salaryMin: 1.5e308,
+      salaryMax: 1.7e308,
+      currency: "GBP",
+      salaryPeriod: "year",
+    }),
+  ]);
+  const group = report.groups[0]!;
+  expect(Number.isFinite(group.median)).toBe(true);
+  expect(group.bins.reduce((n, bin) => n + bin.count, 0)).toBe(2);
+});

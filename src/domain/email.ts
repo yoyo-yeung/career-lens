@@ -1,6 +1,10 @@
 import { z } from "zod";
 import type { JobApplication, Status, Snapshot, Changes } from "./application";
-import { jobApplicationSchema } from "./application";
+import {
+  jobApplicationSchema,
+  statuses,
+  terminalStatuses,
+} from "./application";
 import { activity } from "./service";
 export const emailKinds = ["gmail", "outlook", "manual", "demo"] as const;
 export type EmailKind = (typeof emailKinds)[number];
@@ -11,7 +15,7 @@ export const emailMessageSchema = z.object({
   subject: z.string(),
   sender: z.string(),
   body: z.string(),
-  receivedAt: z.iso.datetime(),
+  receivedAt: z.iso.datetime().optional(),
   link: z.url({ protocol: /^https$/ }).optional(),
 });
 export type EmailMessage = z.infer<typeof emailMessageSchema>;
@@ -58,7 +62,7 @@ const rules: { status: Status; pattern: RegExp }[] = [
   {
     status: "Rejected",
     pattern:
-      /\b(?:regret to inform you|not (?:been )?selected|not moving forward with (?:your application|you)|not proceed with (?:your application|you)|application (?:was |is )?unsuccessful|proceed(?:ing)? with other candidates|unable to offer you (?:a |the )?(?:role|position|job))\b/i,
+      /\b(?:not (?:been )?selected|not moving forward with (?:your application|you)|not proceed with (?:your application|you)|application (?:was |is )?unsuccessful|proceed(?:ing)? with other candidates|unable to offer you (?:a |the )?(?:role|position|job))\b/i,
   },
   {
     status: "Offer",
@@ -101,11 +105,31 @@ export function classifyEmail(
 ): Classification | undefined {
   // Ignore common quoted reply history, and only propose a status on explicit wording.
   const body = latestBody(message.body);
-  const text = message.subject + "\n" + body;
-  for (const rule of rules) {
-    const found = rule.pattern.exec(text);
-    if (found) return { status: rule.status, evidence: found[0] };
-  }
+  const classify = (text: string) => {
+    for (const rule of rules) {
+      const found = rule.pattern.exec(text);
+      if (!found) continue;
+      const before = text.slice(Math.max(0, found.index - 60), found.index);
+      // A positive phrase inside an explicit negation is insufficient evidence.
+      if (
+        /\b(?:not|never|no longer|unable to|cannot|can't|won't|will not)\s+(?:[\w'-]+\s+){0,4}$/i.test(
+          before,
+        )
+      )
+        continue;
+      return { status: rule.status, evidence: found[0] };
+    }
+  };
+  // The current body can supersede a subject carried over from a previous reply.
+  const fromBody = classify(body);
+  if (fromBody) return fromBody;
+  if (
+    /\b(?:cancel(?:led|ed|lation)?|rescind(?:ed)?|withdrawn|postponed|no longer|not|never|cannot|can't|won't)\b/i.test(
+      body,
+    )
+  )
+    return;
+  return classify(message.subject);
 }
 export function matchApplications(
   message: EmailMessage,
@@ -120,7 +144,12 @@ export function matchApplications(
       j.reference.length >= 3 &&
       contains(hay, normalize(j.reference)),
   );
-  if (references.length) return references;
+  if (references.length) {
+    const companyMatches = references.filter((j) =>
+      contains(hay, normalize(j.company)),
+    );
+    return companyMatches.length ? companyMatches : references;
+  }
   return jobs.filter(
     (j) =>
       contains(hay, normalize(j.company)) && contains(hay, normalize(j.role)),
@@ -161,18 +190,48 @@ export function suggest(
       ),
     };
 }
+export function emailUpdateWarning(
+  snapshot: Snapshot,
+  suggestion: Suggestion,
+  job: JobApplication,
+): string | undefined {
+  const proposed = suggestion.classification.status;
+  if (proposed === job.status) return;
+  const receivedAt = suggestion.message.receivedAt;
+  if (
+    receivedAt &&
+    snapshot.activities.some(
+      (event) =>
+        event.applicationId === job.id &&
+        event.type === "status" &&
+        Date.parse(event.timestamp) > Date.parse(receivedAt),
+    )
+  )
+    return "This message predates a recorded status change.";
+  if (
+    terminalStatuses.has(job.status) ||
+    (proposed !== "Rejected" &&
+      statuses.indexOf(proposed) < statuses.indexOf(job.status))
+  )
+    return "This update would move the application to an earlier or closed stage.";
+}
+
 export function approveSuggestion(
   current: Snapshot,
   suggestion: Suggestion,
   target: JobApplication,
+  override = false,
 ): Changes {
   if (alreadyMatched(current, suggestion.message))
     throw new Error("This message was already applied.");
   const old = current.jobs.find((j) => j.id === target.id);
-  if (!old || old.updatedAt !== target.updatedAt)
+  if (!old || JSON.stringify(old) !== JSON.stringify(target))
     throw new Error(
       "Application changed. Review the current record before approving.",
     );
+  const warning = emailUpdateWarning(current, suggestion, old);
+  if (warning && !override)
+    throw new Error(warning + " Confirm explicitly to proceed.");
   const status = suggestion.classification.status;
   const updatedAt = new Date(
     Math.max(Date.now(), Date.parse(old.updatedAt) + 1),

@@ -7,8 +7,10 @@ import {
   type Changes,
   type ApplicationActivity,
 } from "./application";
-const normalized = (s?: string) => s?.trim().toLowerCase().replace(/\s+/g, " ");
-function canonical(value?: string) {
+import { withoutUrlCredentials } from "./url";
+export const normalizeMatchText = (s?: string) =>
+  s?.trim().toLowerCase().replace(/\s+/g, " ");
+export function canonicalJobUrl(value?: string) {
   if (!value) return;
   try {
     const url = new URL(value);
@@ -18,16 +20,26 @@ function canonical(value?: string) {
     return;
   }
 }
+export function identityChanged(before: JobApplication, after: Draft) {
+  return (
+    normalizeMatchText(before.company) !== normalizeMatchText(after.company) ||
+    normalizeMatchText(before.role) !== normalizeMatchText(after.role) ||
+    normalizeMatchText(before.reference) !==
+      normalizeMatchText(after.reference) ||
+    canonicalJobUrl(before.url) !== canonicalJobUrl(after.url)
+  );
+}
 export function duplicate(rows: JobApplication[], draft: Draft, id?: string) {
-  const url = canonical(draft.url);
+  const url = canonicalJobUrl(draft.url);
   return rows.find(
     (j) =>
       j.id !== id &&
-      ((url && canonical(j.url) === url) ||
-        (normalized(j.company) === normalized(draft.company) &&
-          (normalized(j.role) === normalized(draft.role) ||
+      ((url && canonicalJobUrl(j.url) === url) ||
+        (normalizeMatchText(j.company) === normalizeMatchText(draft.company) &&
+          (normalizeMatchText(j.role) === normalizeMatchText(draft.role) ||
             (draft.reference &&
-              normalized(j.reference) === normalized(draft.reference))))),
+              normalizeMatchText(j.reference) ===
+                normalizeMatchText(draft.reference))))),
   );
 }
 export function activity(
@@ -49,8 +61,10 @@ export function activity(
   };
 }
 function check(current: Snapshot, targets: JobApplication[]) {
-  const versions = new Map(current.jobs.map((j) => [j.id, j.updatedAt]));
-  if (targets.some((j) => versions.get(j.id) !== j.updatedAt))
+  const records = new Map(current.jobs.map((j) => [j.id, j]));
+  if (
+    targets.some((j) => JSON.stringify(records.get(j.id)) !== JSON.stringify(j))
+  )
     throw new Error(
       "This record changed in another tab. Reload before continuing.",
     );
@@ -79,6 +93,8 @@ export class ApplicationService {
     });
   }
   async create(draft: Draft, allowDuplicate = false) {
+    if (draft.url && withoutUrlCredentials(draft.url) !== draft.url)
+      throw new Error("Remove embedded credentials from the job URL.");
     const now = new Date().toISOString();
     const job = jobApplicationSchema.parse({
       ...draft,
@@ -103,6 +119,8 @@ export class ApplicationService {
     patch: Partial<Draft>,
     allowDuplicate = false,
   ): Promise<Undo | undefined> {
+    if (patch.url && withoutUrlCredentials(patch.url) !== patch.url)
+      throw new Error("Remove embedded credentials from the job URL.");
     const changed: JobApplication[] = [];
     await this.repo.commit((current) => {
       check(current, targets);
@@ -117,7 +135,7 @@ export class ApplicationService {
         });
         if (
           !allowDuplicate &&
-          ["company", "role", "url", "reference"].some((k) => k in patch) &&
+          identityChanged(old, job) &&
           duplicate(current.jobs, job, old.id)
         )
           throw new Error("Review the possible duplicate before saving.");

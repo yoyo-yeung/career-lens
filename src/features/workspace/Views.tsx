@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   ArrowUpDown,
   CalendarClock,
@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import {
   statuses,
+  terminalStatuses,
   type JobApplication,
   type Status,
 } from "../../domain/application";
@@ -27,7 +28,7 @@ type Props = {
   rows: JobApplication[];
   open: (j: JobApplication) => void;
   move: (j: JobApplication, s: Status) => void;
-  selected: string[];
+  selected: ReadonlySet<string>;
   toggle: (id: string) => void;
   today: string;
   busy: boolean;
@@ -60,7 +61,7 @@ function box(job: JobApplication, p: Props) {
     <input
       type="checkbox"
       aria-label={"Select " + job.company + " " + job.role}
-      checked={p.selected.includes(job.id)}
+      checked={p.selected.has(job.id)}
       onChange={() => p.toggle(job.id)}
     />
   );
@@ -80,6 +81,16 @@ function logo(j: JobApplication) {
 }
 export function Board(p: Props) {
   const board = useRef<HTMLDivElement>(null);
+  const [limits, setLimits] = useState<Partial<Record<Status, number>>>({});
+  const grouped = useMemo(() => {
+    const groups = new Map<Status, JobApplication[]>();
+    for (const job of p.rows) {
+      const group = groups.get(job.status) ?? [];
+      group.push(job);
+      groups.set(job.status, group);
+    }
+    return groups;
+  }, [p.rows]);
   return (
     <>
       <div className="boardnav">
@@ -129,7 +140,8 @@ export function Board(p: Props) {
         aria-label="Application board"
       >
         {statuses.map((s, i) => {
-          const group = p.rows.filter((j) => j.status === s);
+          const group = grouped.get(s) ?? [];
+          const limit = limits[s] ?? 50;
           return (
             <section
               key={s}
@@ -153,7 +165,7 @@ export function Board(p: Props) {
                 {s}
                 <small>{group.length}</small>
               </h3>
-              {group.map((j) => (
+              {group.slice(0, limit).map((j) => (
                 <article
                   key={j.id}
                   draggable={!p.busy}
@@ -188,7 +200,13 @@ export function Board(p: Props) {
                     ))}
                   </div>
                   {j.followUp && (
-                    <small className={j.followUp <= p.today ? "due" : ""}>
+                    <small
+                      className={
+                        j.followUp <= p.today && !terminalStatuses.has(j.status)
+                          ? "due"
+                          : ""
+                      }
+                    >
                       <CalendarClock size={15} />
                       {j.followUp}
                     </small>
@@ -196,6 +214,15 @@ export function Board(p: Props) {
                   <StatusPicker job={j} move={p.move} busy={p.busy} />
                 </article>
               ))}
+              {group.length > limit && (
+                <button
+                  onClick={() =>
+                    setLimits((old) => ({ ...old, [s]: limit + 50 }))
+                  }
+                >
+                  Show more {s} ({group.length - limit} remaining)
+                </button>
+              )}
               {!group.length && (
                 <div className="drop">Drop an application here</div>
               )}
@@ -209,61 +236,101 @@ export function Board(p: Props) {
 export function Table(
   p: Props & { sort: SortKey; desc: boolean; order: (key: SortKey) => void },
 ) {
+  const [page, setPage] = useState(0);
+  const pageSize = 100;
+  const lastPage = Math.max(0, Math.ceil(p.rows.length / pageSize) - 1);
+  const current = Math.min(page, lastPage);
+  const start = current * pageSize;
   return (
-    <div className="gridwrap">
-      <table>
-        <thead>
-          <tr>
-            <th aria-label="Selection" />
-            {(Object.keys(columns) as SortKey[]).map((k) => (
-              <th
-                key={k}
-                aria-sort={
-                  p.sort === k ? (p.desc ? "descending" : "ascending") : "none"
-                }
-              >
-                <button onClick={() => p.order(k)}>
-                  {columns[k]}
-                  {p.sort === k ? (
-                    p.desc ? (
-                      " ↓"
+    <div>
+      <div className="gridwrap">
+        <table>
+          <thead>
+            <tr>
+              <th aria-label="Selection" />
+              {(Object.keys(columns) as SortKey[]).map((k) => (
+                <th
+                  key={k}
+                  aria-sort={
+                    p.sort === k
+                      ? p.desc
+                        ? "descending"
+                        : "ascending"
+                      : "none"
+                  }
+                >
+                  <button onClick={() => p.order(k)}>
+                    {columns[k]}
+                    {p.sort === k ? (
+                      p.desc ? (
+                        " ↓"
+                      ) : (
+                        " ↑"
+                      )
                     ) : (
-                      " ↑"
-                    )
-                  ) : (
-                    <ArrowUpDown size={13} />
-                  )}
-                </button>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {p.rows.map((j) => (
-            <tr key={j.id}>
-              <td>{box(j, p)}</td>
-              <td>
-                <button onClick={() => p.open(j)}>
-                  {logo(j)}
-                  {j.company}
-                </button>
-              </td>
-              <td>
-                <button onClick={() => p.open(j)}>{j.role}</button>
-              </td>
-              <td>
-                <StatusPicker job={j} move={p.move} busy={p.busy} />
-              </td>
-              <td>{j.location ?? "—"}</td>
-              <td>{j.applied ?? "—"}</td>
-              <td className={j.followUp && j.followUp <= p.today ? "due" : ""}>
-                {j.followUp ?? "—"}
-              </td>
-              <td>{new Date(j.updatedAt).toLocaleDateString()}</td>
+                      <ArrowUpDown size={13} />
+                    )}
+                  </button>
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {p.rows.slice(start, start + pageSize).map((j) => (
+              <tr key={j.id}>
+                <td>{box(j, p)}</td>
+                <td>
+                  <button onClick={() => p.open(j)}>
+                    {logo(j)}
+                    {j.company}
+                  </button>
+                </td>
+                <td>
+                  <button onClick={() => p.open(j)}>{j.role}</button>
+                </td>
+                <td>
+                  <StatusPicker job={j} move={p.move} busy={p.busy} />
+                </td>
+                <td>{j.location ?? "—"}</td>
+                <td>{j.applied ?? "—"}</td>
+                <td
+                  className={
+                    j.followUp &&
+                    j.followUp <= p.today &&
+                    !terminalStatuses.has(j.status)
+                      ? "due"
+                      : ""
+                  }
+                >
+                  {j.followUp ?? "—"}
+                </td>
+                <td>{new Date(j.updatedAt).toLocaleDateString()}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {lastPage > 0 && (
+        <div
+          role="navigation"
+          className="boardnav table-pagination"
+          aria-label="Application table pagination"
+        >
+          <button disabled={current === 0} onClick={() => setPage(current - 1)}>
+            Previous page
+          </button>
+          <span role="status">
+            {start + 1}–{Math.min(start + pageSize, p.rows.length)} of{" "}
+            {p.rows.length}
+          </span>
+          <button
+            disabled={current === lastPage}
+            onClick={() => setPage(current + 1)}
+          >
+            Next page
+          </button>
+        </div>
+      )}
     </div>
   );
 }

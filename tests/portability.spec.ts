@@ -33,6 +33,22 @@ test("CSV preview, import and JSON download and replacement", async ({
   const download = await downloadPromise;
   const bytes = await readFile((await download.path())!);
   expect(JSON.parse(bytes.toString()).portable.preferences.table).toBe(true);
+  await dialog.getByRole("button", { name: "Import CSV" }).click();
+  await dialog.locator("input[type=file]").setInputFiles({
+    name: "round-trip.csv",
+    mimeType: "text/csv",
+    buffer: await readFile((await csv.path())!),
+  });
+  await expect(dialog.getByText("0 ready · 1 need attention")).toBeVisible();
+  await dialog.getByLabel("Duplicate strategy").selectOption("skip");
+  await dialog.getByRole("button", { name: "Confirm CSV import" }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("button", { name: "Engineer", exact: true }).click();
+  const application = page.getByRole("dialog", { name: "Application details" });
+  page.once("dialog", (confirmation) => confirmation.accept());
+  await application.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("Start your job search")).toBeVisible();
+  await page.getByRole("button", { name: "Import / export" }).click();
   await dialog.getByRole("button", { name: "Restore JSON" }).click();
   await dialog.locator("input[type=file]").setInputFiles({
     name: "backup.json",
@@ -53,4 +69,7 @@ test("CSV preview, import and JSON download and replacement", async ({
   await expect(
     page.getByRole("button", { name: "Table", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Engineer", exact: true }).click();
+  await expect(application.getByLabel("Notes")).toHaveValue("hello\nworld");
+  await expect(application.getByText("Imported from CSV")).toBeVisible();
 });

@@ -244,3 +244,31 @@ test("direct retrieval uses CORS without credentials and API rate limits are act
     ),
   ).rejects.toThrow(/rate limit/);
 });
+
+test("salary parsing rejects malformed ranges and preserves explicit units", () => {
+  for (const text of [
+    "Salary: £60,00 per year",
+    "Salary: £400–negotiable",
+    "Salary -500",
+    "Salary: GBP 50k–EUR 60k",
+  ]) {
+    const result = service.extract({ text });
+    expect(result.fields.salaryMin, text).toBeUndefined();
+    expect(result.fields.salaryMax, text).toBeUndefined();
+  }
+  expect(
+    service.extract({ text: "Salary: £45,000–50k p.a." }).fields,
+  ).toMatchObject({ salaryMin: 45000, salaryMax: 50000, salaryPeriod: "year" });
+});
+
+test("partial structured salary metadata cannot relabel conflicting text amounts", () => {
+  const result = service.extract({
+    metadata: JSON.stringify({
+      "@type": "JobPosting",
+      baseSalary: { currency: "GBP", value: { unitText: "YEAR" } },
+    }),
+    text: "Salary: €500 per day",
+  });
+  expect(result.fields.salaryMin).toBeUndefined();
+  expect(result.warnings.join(" ")).toContain("conflict");
+});

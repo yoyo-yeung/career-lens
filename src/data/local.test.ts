@@ -169,3 +169,86 @@ test("version 1 records acquire status and migration event", async () => {
     newStatus: "Interview",
   });
 });
+
+test("stale edits after same-version restore and orphan activities are rejected atomically", async () => {
+  const api = open();
+  const job = await api.create(draft);
+  await repo.commit(() => ({ save: [{ ...job, notes: "Restored notes" }] }));
+  const snapshot = await api.read();
+  await expect(api.update([job], { status: "Offer" })).rejects.toThrow(
+    /another tab/,
+  );
+  const event = {
+    ...snapshot.activities[0]!,
+    id: "orphan",
+    applicationId: "missing",
+  };
+  await expect(repo.commit(() => ({ append: [event] }))).rejects.toThrow(
+    /missing application/,
+  );
+  expect(await api.read()).toEqual(snapshot);
+});
+
+test("confirmed duplicate records can be edited without repeated identity confirmation", async () => {
+  const api = open();
+  await api.create(draft);
+  const second = await api.create(draft, true);
+  await api.update([second], { ...draft, notes: "Reviewed separately" });
+  expect(
+    (await api.read()).jobs.find((job) => job.id === second.id)?.notes,
+  ).toBe("Reviewed separately");
+});
+
+test("version 3 upgrades remove embedded URL credentials and URL evidence without deleting records", async () => {
+  const db = new Dexie(name);
+  db.version(3).stores({
+    applications: "id, applied, status",
+    activities: "id, applicationId",
+    settings: "id",
+  });
+  const url = "https://synthetic-user:synthetic-password@example.invalid/job";
+  const job = {
+    ...jobApplicationSchema.parse({
+      ...draft,
+      id: "old",
+      createdAt: "2026-01-01T00:00:00Z",
+      updatedAt: "2026-01-01T00:00:00Z",
+    }),
+    url,
+    provenance: {
+      url: {
+        method: "manual",
+        text: url,
+        explicit: true,
+        reviewed: true,
+        modified: false,
+      },
+    },
+  };
+  await db.table("applications").add(job);
+  db.close();
+  const api = open();
+  const snapshot = await api.read();
+  expect(snapshot.jobs[0]).toMatchObject({
+    id: "old",
+    url: "https://example.invalid/job",
+    provenance: {
+      url: { text: "https://example.invalid/job", modified: true },
+    },
+  });
+  expect(await repo.read()).toEqual(snapshot);
+  await expect(api.create({ ...draft, url })).rejects.toThrow(
+    /embedded credentials/,
+  );
+  repo.close();
+  const raw = new Dexie(name);
+  raw.version(4).stores({
+    applications: "id, applied, status",
+    activities: "id, applicationId",
+    settings: "id",
+  });
+  expect(
+    JSON.stringify(await raw.table("applications").toArray()),
+  ).not.toContain("synthetic-password");
+  raw.close();
+});

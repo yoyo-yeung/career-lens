@@ -8,7 +8,7 @@ import {
 } from "../../domain/application";
 import { extractionFields, type Provenance } from "../../domain/extraction";
 import type { ExtractionResult } from "../../domain/job-extraction";
-import { duplicate } from "../../domain/service";
+import { duplicate, identityChanged } from "../../domain/service";
 const fields: [Exclude<keyof Draft, "provenance">, string, string?][] = [
   ["company", "Company"],
   ["role", "Job title"],
@@ -130,7 +130,10 @@ export function Panel({
       }
       draft.provenance = provenance;
     }
-    const found = duplicate(data.jobs, draft, job?.id);
+    const found =
+      !job || identityChanged(job, draft)
+        ? duplicate(data.jobs, draft, job?.id)
+        : undefined;
     if (found && match?.id !== found.id) {
       setMatch(found);
       return;
@@ -139,7 +142,11 @@ export function Panel({
   }
   const events = data.activities
     .filter((a) => a.applicationId === job?.id)
-    .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+    .sort(
+      (a, b) =>
+        Date.parse(b.timestamp) - Date.parse(a.timestamp) ||
+        b.id.localeCompare(a.id),
+    );
   return (
     <dialog
       ref={ref}

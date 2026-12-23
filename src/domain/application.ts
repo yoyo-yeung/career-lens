@@ -1,6 +1,7 @@
 import { provenanceSchema } from "./extraction";
 import type { PortableState } from "./portable-state";
 import { z } from "zod";
+import { withoutUrlCredentials } from "./url";
 export const stages = ["Applied", "Interview", "Offer", "Rejected"] as const;
 export const applicationSchema = z.object({
   id: z.string().min(1),
@@ -29,6 +30,11 @@ export const statuses = [
   "Rejected",
   "Withdrawn",
 ] as const;
+export const terminalStatuses = new Set<Status>([
+  "Accepted",
+  "Rejected",
+  "Withdrawn",
+]);
 const status = z.enum(statuses);
 export type Status = z.infer<typeof status>;
 const text = z.string().trim().min(1);
@@ -41,7 +47,10 @@ export const jobApplicationSchema = z
     id: text,
     company: text,
     role: text,
-    url: z.url({ protocol: /^https?$/ }).optional(),
+    url: z
+      .url({ protocol: /^https?$/ })
+      .transform(withoutUrlCredentials)
+      .optional(),
     reference: optional,
     description: optional,
     salaryMin: money,

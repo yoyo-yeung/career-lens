@@ -6,10 +6,10 @@ A local-first job application manager for the browser. No server logic, accounts
 
 - Choose **Add application** to enter a company and job title. New records default to Saved. Dates, salary, skills, working arrangements, sources, notes, tags and CV versions are optional.
 - Open a company or role to edit details and review its timeline. A matching URL, company and role, or company and job reference triggers a duplicate warning.
-- Drag cards between board columns or use the status dropdown with a keyboard. All eleven statuses are available in any order. Jump directly to a column or use the arrow buttons. In Table, choose a heading to sort.
+- Drag cards between board columns or use the status dropdown with a keyboard. All eleven statuses are available in any order. Jump directly to a column or use the arrow buttons. In Table, choose a heading to sort and use page controls for large lists. Board columns show their total count and allow more cards to be opened on demand.
 - Search by company, role, tag, skills, source, location, reference, CV version or notes. Combine sidebar filters and an inclusive application date range. On mobile, open the sliders icon for navigation and filters.
 - Select visible records to change status or CV version together, or delete them. Undo reverses the latest status change or restores a deletion with its history. Undo lasts until another successful write, workspace switch or reload. Other edits made alongside a status change remain saved.
-- Follow-ups due lists dates today or earlier according to the local calendar while the app is open. Clear or reschedule the date to dismiss a reminder.
+- Follow-ups due lists open applications with dates today or earlier according to the local calendar while the app is open. Clear or reschedule the date to dismiss a reminder.
 
 ## Data and demo
 
@@ -31,7 +31,7 @@ Choose **View analytics** for history-based performance metrics, salary and loca
 
 ## Optional email integrations
 
-Open **Email updates** to paste recruitment email text, use fictional demo messages or connect a configured Gmail/Outlook test mailbox. All classification and matching runs locally, and updates require review. See [email integration setup](docs/email-integration.md) and [privacy policy](public/privacy.html).
+Open **Email updates** to paste recruitment email text, use fictional demo messages or connect a configured Gmail/Outlook test mailbox. All classification and matching runs locally, and updates require review. Updates that could regress a status or arrive out of order require additional confirmation. Try the fictional advertisement and fictional email example together to exercise the local workflow. See [email integration setup](docs/email-integration.md) and [privacy policy](public/privacy.html).
 
 ## Import, export and backup
 
@@ -69,4 +69,4 @@ Use `npm run format` to apply Prettier. The browser suite builds and serves the 
 
 Run `npm run build` and publish the contents of `dist/` as the Pages artifact. The default project path is `/career-lens/`. For a different repository use `PAGES_BASE=/my-repo/ npm run build`. Set the same variable for preview and browser tests. Use `/` for a root site. No runtime server logic or secrets are required.
 
-See [architecture](docs/architecture.md), [roadmap](ROADMAP.md) and [contributor guidance](AGENTS.md).
+See [architecture](docs/architecture.md), [roadmap](ROADMAP.md), [implementation review](docs/implementation-review.md) and [contributor guidance](AGENTS.md).

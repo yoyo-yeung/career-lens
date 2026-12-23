@@ -268,3 +268,96 @@ test("version 2 upgrade preserves records and a failed replacement rolls back se
   ).rejects.toThrow();
   expect(await api.read()).toEqual(before);
 });
+
+test("native CSV round trips scientific notation and full-width formula prefixes", () => {
+  const unusual = { ...job, salaryMin: 1e-7, salaryMax: 1e21, notes: "＝1+1" };
+  const csv = exportCsv([unusual]);
+  expect(csv).toContain("'＝1+1");
+  expect(rows(csv)[0]?.job).toEqual(unusual);
+});
+
+test("external CSV derives explicit advertised currency and rejects contradictory bounds", () => {
+  expect(
+    rows(
+      "Company,Title,Min salary,Max salary\nAcme,Engineer,£12000,20000 GBP",
+    )[0]?.job,
+  ).toMatchObject({ currency: "GBP", salaryMin: 12000, salaryMax: 20000 });
+  expect(
+    rows(
+      "Company,Title,Min salary,Max salary\nAcme,Engineer,£12000,20000 EUR",
+    )[0]?.errors.join(" "),
+  ).toMatch(/different currencies/);
+  expect(
+    rows(
+      "Company,Title,Min salary,Currency\nAcme,Engineer,£12000,USD",
+    )[0]?.errors.join(" "),
+  ).toMatch(/conflicts/);
+});
+
+test("merge refuses a second application match for the same provider message and rolls back", async () => {
+  const api = open();
+  const match = {
+    id: "local-match",
+    applicationId: job.id,
+    provider: "gmail" as const,
+    accountKey: "account",
+    messageId: "message",
+    matchedAt: now,
+  };
+  await repo.commit(() => ({
+    save: [job],
+    portable: { emailMatches: [match] },
+  }));
+  const before = await api.read();
+  const other = { ...job, id: "other" };
+  const backup = parseBackup(
+    exportBackup({
+      jobs: [other],
+      activities: [],
+      portable: {
+        emailMatches: [
+          { ...match, id: "incoming-match", applicationId: other.id },
+        ],
+      },
+    }),
+  );
+  await expect(
+    repo.commit((current) => planRestore(current, backup, "merge")),
+  ).rejects.toThrow(/already matched/);
+  expect(await api.read()).toEqual(before);
+  await repo.commit((current) => planRestore(current, backup, "replace"));
+  expect((await api.read()).jobs).toEqual([other]);
+});
+
+test("CSV partial updates cannot silently relabel a retained salary bound", () => {
+  const current = { jobs: [job], activities: [] };
+  const incoming = rows("id,Company,Title,Min salary\na,Acme,Engineer,€25000");
+  expect(() => planImport(current, incoming, "update")).toThrow(
+    /Currency changed/,
+  );
+});
+
+test("credential-bearing job URLs and URL provenance are sanitised in backups and exports", () => {
+  const url = "https://synthetic-user:synthetic-password@example.invalid/job";
+  const record: JobApplication = {
+    ...job,
+    url,
+    provenance: {
+      url: {
+        method: "manual",
+        text: url,
+        explicit: true,
+        reviewed: true,
+        modified: false,
+      },
+    },
+  };
+  const csv = exportCsv([record]);
+  const json = exportBackup({ jobs: [record], activities: [] });
+  for (const exported of [csv, json])
+    expect(exported).not.toContain("synthetic-password");
+  expect(parseBackup(json).jobs[0]?.url).toBe("https://example.invalid/job");
+  expect(
+    rows("Company,Role,URL\nAcme,Engineer," + url)[0]?.errors.join(" "),
+  ).toMatch(/embedded credentials/);
+});

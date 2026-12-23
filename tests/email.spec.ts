@@ -129,3 +129,62 @@ test("Gmail browser integration uses only mocked read requests and explicit appr
   await dialog.getByRole("button", { name: "Disconnect", exact: true }).click();
   await expect(dialog.getByText("disconnected", { exact: true })).toBeVisible();
 });
+
+test("local email review can dismiss suggestions and explicitly override regressions", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const external: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).origin !== new URL(page.url()).origin)
+      external.push(request.url());
+  });
+  await page.getByRole("button", { name: "Add application" }).click();
+  const application = page.getByRole("dialog", { name: "Application details" });
+  await application
+    .getByLabel("Company", { exact: true })
+    .fill("Northstar Studio (fictional)");
+  await application
+    .getByLabel("Job title", { exact: true })
+    .fill("Product Designer");
+  await application.getByLabel("Status", { exact: true }).selectOption("Offer");
+  await application.getByRole("button", { name: "Create application" }).click();
+  await expect(application).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Email updates", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Email integrations" });
+  await dialog
+    .getByRole("button", { name: "Use fictional email example" })
+    .click();
+  await dialog.getByRole("button", { name: "Analyse email locally" }).click();
+  await expect(dialog.getByText("Offer → Interview")).toBeVisible();
+  await expect(dialog.getByText(/earlier or closed stage/)).toBeVisible();
+  page.once("dialog", (confirmation) => confirmation.dismiss());
+  await dialog.getByRole("button", { name: "Approve update" }).click();
+  await expect(dialog.getByText("Offer → Interview")).toBeVisible();
+  await dialog.getByRole("button", { name: "Dismiss", exact: true }).click();
+  await expect(
+    dialog.getByText("No pending recruitment updates."),
+  ).toBeVisible();
+  await dialog
+    .getByRole("button", { name: "Use fictional email example" })
+    .click();
+  await dialog
+    .getByLabel("Subject", { exact: true })
+    .fill(
+      "Interview invitation — follow-up for Product Designer at Northstar Studio (fictional)",
+    );
+  await dialog.getByRole("button", { name: "Analyse email locally" }).click();
+  await expect(dialog.getByText("Offer → Interview")).toBeVisible();
+  page.once("dialog", (confirmation) => confirmation.accept());
+  await dialog.getByRole("button", { name: "Approve update" }).click();
+  await expect(
+    dialog.getByText("No pending recruitment updates."),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Close email settings" }).click();
+  await expect(
+    page.getByLabel("Status for Northstar Studio (fictional) Product Designer"),
+  ).toHaveValue("Interview");
+  expect(external).toEqual([]);
+});

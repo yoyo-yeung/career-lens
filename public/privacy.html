@@ -100,7 +100,10 @@
         memory. The authentication libraries may use temporary browser state for
         the authorisation transaction. CareerLens excludes OAuth credentials,
         API keys, raw mailbox contents and browser authorisation state from
-        backups. Approved changes and minimal references remain until you remove
+        backups. Embedded HTTP Basic Auth credentials are removed from job URLs
+        and URL evidence. Application notes and descriptions retain text you
+        choose to save; keep credentials and raw mailbox contents out of these
+        fields. Approved changes and minimal references remain until you remove
         them or clear site data. Disconnecting removes the session and pending
         provider data. Gmail attempts to revoke valid access tokens when
         disconnected. Microsoft disconnection clears the local authentication

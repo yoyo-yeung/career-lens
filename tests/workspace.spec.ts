@@ -68,3 +68,42 @@ test("storage failure is visible", async ({ page }) => {
     page.getByRole("button", { name: "Add application" }),
   ).toBeDisabled();
 });
+
+test("large board and table page through filtered records while selecting all results", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Import / export" }).click();
+  const dialog = page.getByRole("dialog", { name: "Data portability" });
+  await dialog.getByRole("button", { name: "Import CSV" }).click();
+  await dialog.locator("input[type=file]").setInputFiles({
+    name: "large.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "Company,Role,Status\n" +
+        Array.from(
+          { length: 120 },
+          (_, i) => `Company ${i + 1},Engineer,Saved`,
+        ).join("\n"),
+    ),
+  });
+  await expect(dialog.getByText("120 ready · 0 need attention")).toBeVisible();
+  await dialog.getByRole("button", { name: "Confirm CSV import" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator(".lane article")).toHaveCount(50);
+  await page
+    .getByRole("button", { name: "Show more Saved (70 remaining)" })
+    .click();
+  await expect(page.locator(".lane article")).toHaveCount(100);
+  await page.getByRole("button", { name: "Table", exact: true }).click();
+  await expect(page.locator("tbody tr")).toHaveCount(100);
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(page.locator("tbody tr")).toHaveCount(20);
+  await page.getByLabel("Select all results").check();
+  await expect(page.getByText("120 selected")).toBeVisible();
+  await page.getByLabel("Search applications").fill("Company 120");
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(
+    page.getByRole("button", { name: "Company 120", exact: true }),
+  ).toBeVisible();
+});

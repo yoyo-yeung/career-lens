@@ -19,13 +19,12 @@ import {
   safeLink,
   textBody,
   waitFor,
+  outlookRedirectUri,
 } from "./provider-utils";
 export const OUTLOOK_SCOPE = "https://graph.microsoft.com/Mail.Read";
 const graph = "https://graph.microsoft.com";
 const base = graph + "/v1.0/me";
-export const outlookRedirectUri = () =>
-  new URL(import.meta.env.BASE_URL + "email-redirect.html", location.origin)
-    .href;
+
 export type OutlookToken = {
   accessToken: string;
   expiresAt: number;

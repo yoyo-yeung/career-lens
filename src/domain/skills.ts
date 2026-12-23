@@ -1,4 +1,5 @@
-import { z } from "zod";
+import { skillProfileSchema, type SkillProfile } from "./portable-state";
+export type { SkillProfile } from "./portable-state";
 import type { JobApplication } from "./application";
 import { JobExtractionService } from "./job-extraction";
 const aliases: Record<string, string[]> = {
@@ -156,13 +157,6 @@ export function findSkills(text: string) {
   }
   return normalizeSkills(accepted.map((m) => m.name));
 }
-export const skillProfileSchema = z
-  .object({
-    confirmed: z.array(z.string().trim().min(1).max(150)).max(500),
-    unconfirmed: z.array(z.string().trim().min(1).max(150)).max(500),
-  })
-  .strict();
-export type SkillProfile = z.infer<typeof skillProfileSchema>;
 export const emptyProfile: SkillProfile = { confirmed: [], unconfirmed: [] };
 export function cleanProfile(profile: SkillProfile): SkillProfile {
   const confirmed = normalizeSkills(profile.confirmed);

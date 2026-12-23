@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { withoutUrlCredentials } from "./url";
 export const extractionFields = [
   "company",
   "role",
@@ -27,8 +28,14 @@ export const evidenceSchema = z.object({
   reviewed: z.boolean(),
   modified: z.boolean(),
 });
-export const provenanceSchema = z.partialRecord(
-  z.enum(extractionFields),
-  evidenceSchema,
-);
+export const provenanceSchema = z
+  .partialRecord(z.enum(extractionFields), evidenceSchema)
+  .transform((provenance) => {
+    const entry = provenance.url;
+    if (!entry) return provenance;
+    const text = withoutUrlCredentials(entry.text);
+    return text === entry.text
+      ? provenance
+      : { ...provenance, url: { ...entry, text, modified: true } };
+  });
 export type Provenance = z.infer<typeof provenanceSchema>;

@@ -25,7 +25,12 @@ export class ManualEmailProvider implements EmailProvider {
   async folders() {
     return [];
   }
-  async add(input: { sender: string; subject: string; body: string }) {
+  async add(input: {
+    sender: string;
+    subject: string;
+    body: string;
+    receivedAt?: string;
+  }) {
     const body = textBody(input.body, /<[a-z][\s\S]*>/i.test(input.body));
     const id = await hashText(
       JSON.stringify([input.sender.trim(), input.subject.trim(), body.trim()]),
@@ -37,7 +42,7 @@ export class ManualEmailProvider implements EmailProvider {
       sender: input.sender,
       subject: input.subject,
       body,
-      receivedAt: new Date().toISOString(),
+      receivedAt: input.receivedAt,
     });
   }
   async *fetchMessages(_window: EmailWindow, signal: AbortSignal) {

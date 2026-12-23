@@ -13,7 +13,6 @@ export default defineConfig({
           new URL("./email-redirect.html", import.meta.url),
         ),
       },
-      output: { manualChunks: { charts: ["recharts"] } },
     },
   },
   test: {

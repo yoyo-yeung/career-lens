@@ -53,37 +53,30 @@ export function captureActivePosting() {
       error:
         "This page appears to contain private account or messaging content. Capture a job advertisement instead.",
     };
+  function hidden(element: Element) {
+    const style = getComputedStyle(element);
+    return (
+      element.matches(blocked) ||
+      style.display === "none" ||
+      style.visibility === "hidden" ||
+      style.visibility === "collapse" ||
+      style.opacity === "0"
+    );
+  }
+  function withinHidden(node: Element | null) {
+    for (let element = node; element; element = element.parentElement)
+      if (hidden(element)) return true;
+    return false;
+  }
   function visibleText(root: Element) {
-    for (
-      let ancestor: Element | null = root;
-      ancestor;
-      ancestor = ancestor.parentElement
-    ) {
-      const style = getComputedStyle(ancestor);
-      if (
-        ancestor.matches(blocked) ||
-        style.display === "none" ||
-        style.visibility === "hidden" ||
-        style.visibility === "collapse" ||
-        style.opacity === "0"
-      )
-        return "";
-    }
+    if (withinHidden(root)) return "";
     const parts: string[] = [];
     function visit(node: Node) {
       if (node.nodeType === Node.TEXT_NODE) {
         parts.push(node.textContent ?? "");
         return;
       }
-      if (!(node instanceof Element) || node.matches(blocked)) return;
-      const style = getComputedStyle(node);
-      if (
-        style.display === "none" ||
-        style.visibility === "hidden" ||
-        style.visibility === "collapse" ||
-        style.opacity === "0"
-      )
-        return;
+      if (!(node instanceof Element) || hidden(node)) return;
       const block =
         /^(?:P|DIV|SECTION|ARTICLE|MAIN|LI|H[1-6]|UL|OL|BR|TR|DL|DT|DD)$/.test(
           node.tagName,
@@ -148,7 +141,7 @@ export function captureActivePosting() {
   const matching = postings.filter(
     (p) => typeof p.url === "string" && normalizedUrl(p.url) === url,
   );
-  const chosen =
+  let chosen =
     postings.length === 1
       ? postings[0]
       : matching.length === 1
@@ -158,19 +151,34 @@ export function captureActivePosting() {
   let selected = "";
   if (selection && !selection.isCollapsed && selection.rangeCount) {
     const range = selection.getRangeAt(0);
-    const anchor = selection.anchorNode?.parentElement,
-      focus = selection.focusNode?.parentElement;
-    if (
-      anchor &&
-      !anchor.closest(blocked) &&
-      focus &&
-      !focus.closest(blocked) &&
-      !Array.from(document.querySelectorAll(blocked)).some((el) =>
-        range.intersectsNode(el),
-      )
-    )
-      selected = selection.toString().trim().slice(0, 150_000);
+    const root = range.commonAncestorContainer;
+    const rootElement = root instanceof Element ? root : root.parentElement;
+    if (rootElement && !withinHidden(rootElement)) {
+      const walker = document.createTreeWalker(
+        rootElement,
+        NodeFilter.SHOW_ELEMENT,
+      );
+      let safe = true;
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (
+          node instanceof Element &&
+          range.intersectsNode(node) &&
+          hidden(node)
+        ) {
+          safe = false;
+          break;
+        }
+      }
+      if (safe) selected = selection.toString().trim().slice(0, 150_000);
+    }
+    if (!selected)
+      return {
+        error:
+          "The selection includes hidden or unsupported content. Select just the visible advertisement text.",
+      };
   }
+  // An explicit selection is the user's chosen posting. Do not mix it with unrelated metadata.
+  if (selected) chosen = undefined;
   if (postings.length > 1 && !chosen && !selected)
     return {
       error:

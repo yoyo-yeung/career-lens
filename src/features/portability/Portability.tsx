@@ -43,6 +43,7 @@ type Props = {
   preferences: NonNullable<PortableState["preferences"]>;
   demo: boolean;
   close: () => void;
+  restored: () => void;
   commit: (plan: (current: Snapshot) => Changes) => Promise<void>;
 };
 export function Portability({
@@ -52,6 +53,7 @@ export function Portability({
   preferences,
   demo,
   close,
+  restored,
   commit,
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -129,11 +131,12 @@ export function Portability({
       if (version === loadVersion.current.current) setError(errorText(e));
     }
   }
-  async function apply(plan: (current: Snapshot) => Changes) {
+  async function apply(plan: (current: Snapshot) => Changes, restore = false) {
     setBusy(true);
     setError("");
     try {
       await commit(plan);
+      if (restore) restored();
       close();
     } catch (e) {
       setError(errorText(e));
@@ -150,10 +153,18 @@ export function Portability({
     setBackup(undefined);
     setConfirmation("");
   }
+  function exportFile(name: string, content: () => string, type: string) {
+    setError("");
+    try {
+      download(name, content(), type);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
   const csv = (jobs: JobApplication[], name: string) =>
-    download(
+    exportFile(
       "careerlens-" + name + ".csv",
-      exportCsv(jobs, exclude),
+      () => exportCsv(jobs, exclude),
       "text/csv",
     );
   return (
@@ -246,7 +257,11 @@ export function Portability({
               </button>
               <button
                 onClick={() =>
-                  download("careerlens-template.csv", exportCsv([]), "text/csv")
+                  exportFile(
+                    "careerlens-template.csv",
+                    () => exportCsv([]),
+                    "text/csv",
+                  )
                 }
               >
                 <Download />
@@ -254,9 +269,9 @@ export function Portability({
               </button>
               <button
                 onClick={() =>
-                  download(
+                  exportFile(
                     "careerlens-activities.csv",
-                    exportActivities(data.activities, exclude.length > 0),
+                    () => exportActivities(data.activities, exclude.length > 0),
                     "text/csv",
                   )
                 }
@@ -273,9 +288,9 @@ export function Portability({
             <button
               className="primary"
               onClick={() =>
-                download(
+                exportFile(
                   "careerlens-backup.json",
-                  exportBackup(data, preferences),
+                  () => exportBackup(data, preferences),
                   "application/json",
                 )
               }
@@ -584,7 +599,10 @@ export function Portability({
                     (mode === "replace" && confirmation !== "REPLACE")
                   }
                   onClick={() =>
-                    void apply((current) => planRestore(current, backup, mode))
+                    void apply(
+                      (current) => planRestore(current, backup, mode),
+                      true,
+                    )
                   }
                 >
                   Confirm JSON restore

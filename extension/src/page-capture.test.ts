@@ -122,3 +122,18 @@ test("strict transfer validates version, URL, unknown fields and content bounds"
   expect(() => parseCapture("{")).toThrow();
   expect(parseCapture(serializeCapture(capture))).toEqual(capture);
 });
+
+test("selection containing CSS-hidden text is refused rather than transferred", () => {
+  fixture("plain");
+  const article = document.querySelector("article")!;
+  const hidden = document.createElement("span");
+  hidden.style.display = "none";
+  hidden.textContent = "private hidden data";
+  article.append(hidden);
+  const range = document.createRange();
+  range.selectNodeContents(article);
+  window.getSelection()!.addRange(range);
+  expect(captureActivePosting()).toMatchObject({
+    error: expect.stringContaining("selection includes hidden"),
+  });
+});

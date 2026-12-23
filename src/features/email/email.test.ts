@@ -372,3 +372,99 @@ test("sync backs off after rate limit and cannot advance cursor during cancelled
   ).rejects.toBeDefined();
   expect(accept).toHaveBeenCalledTimes(1);
 });
+
+test("classification uses current message body, ignores negated phrases and quoted replies", () => {
+  expect(
+    classifyEmail({
+      ...msg,
+      subject: "Re: Interview invitation",
+      body: "We regret to inform you that the interview is cancelled.",
+    }),
+  ).toBeUndefined();
+  expect(
+    classifyEmail({
+      ...msg,
+      subject: "Update",
+      body: "We cannot offer you the role.",
+    }),
+  ).toBeUndefined();
+  expect(
+    classifyEmail({
+      ...msg,
+      subject: "Re: Job offer",
+      body: "Your application was unsuccessful.",
+    })?.status,
+  ).toBe("Rejected");
+  expect(
+    classifyEmail({
+      ...msg,
+      subject: "Hello",
+      body: "We will contact you soon.\nOn Monday someone wrote:\nInterview invitation",
+    }),
+  ).toBeUndefined();
+});
+
+test("references reused across employers are narrowed by explicit company evidence", () => {
+  const other = { ...job, id: "another", company: "Other Labs" };
+  expect(matchApplications(msg, [job, other])).toEqual([job]);
+  expect(
+    matchApplications(
+      { ...msg, subject: "Interview invitation", body: "Reference EX-123" },
+      [job, other],
+    ),
+  ).toEqual([job, other]);
+});
+
+test("older and regressive email updates require explicit override, including closed applications", () => {
+  const currentJob = {
+    ...job,
+    status: "Offer" as const,
+    updatedAt: "2026-12-24T12:00:00.000Z",
+  };
+  const candidate = suggest(msg, { jobs: [currentJob], activities: [] })!;
+  const current: Snapshot = { jobs: [currentJob], activities: [] };
+  expect(() => approveSuggestion(current, candidate, currentJob)).toThrow(
+    /earlier or closed/,
+  );
+  expect(
+    approveSuggestion(current, candidate, currentJob, true).save?.[0]?.status,
+  ).toBe("Interview");
+  const rejected = {
+    ...candidate,
+    classification: { status: "Rejected" as const, evidence: "not selected" },
+  };
+  const withHistory: Snapshot = {
+    ...current,
+    activities: [
+      {
+        id: "offer",
+        applicationId: job.id,
+        type: "status",
+        previousStatus: "Interview",
+        newStatus: "Offer",
+        description: "Offer",
+        source: "manual",
+        timestamp: currentJob.updatedAt,
+      },
+    ],
+  };
+  expect(() => approveSuggestion(withHistory, rejected, currentJob)).toThrow(
+    /predates/,
+  );
+  const closed = { ...currentJob, status: "Accepted" as const };
+  expect(() =>
+    approveSuggestion({ jobs: [closed], activities: [] }, rejected, closed),
+  ).toThrow(/closed/);
+});
+
+test("manual email keeps an unknown received date absent", async () => {
+  const provider = new ManualEmailProvider();
+  await provider.connect();
+  await provider.add({
+    sender: "",
+    subject: "Interview invitation",
+    body: "Test",
+  });
+  const messages = await collect(provider);
+  expect(messages[0]?.receivedAt).toBeUndefined();
+});

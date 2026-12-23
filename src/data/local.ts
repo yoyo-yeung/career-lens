@@ -52,6 +52,20 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
           );
       });
     db.version(3).stores({ settings: "id" });
+    db.version(4)
+      .stores({ settings: "id" })
+      .upgrade(async (tx) => {
+        const table = tx.table("applications");
+        const records = await table.toArray();
+        const sanitized = records.flatMap((raw) => {
+          const parsed = jobApplicationSchema.parse(raw);
+          return parsed.url !== raw.url ||
+            parsed.provenance?.url?.text !== raw.provenance?.url?.text
+            ? [parsed]
+            : [];
+        });
+        await table.bulkPut(sanitized);
+      });
     if (seed.length)
       db.on("populate", async (tx) => {
         const jobs = jobApplicationSchema.array().parse(seed);
@@ -93,23 +107,42 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
       const { portable, save = [], remove = [], append = [] } = plan(current);
       const jobs = this.db.table("applications"),
         events = this.db.table("activities");
+      const validatedJobs = jobApplicationSchema.array().parse(save);
+      const validatedEvents = applicationActivitySchema.array().parse(append);
+      const savedIds = new Set(validatedJobs.map((job) => job.id));
+      const removedIds = new Set(remove);
+      const remainingIds = new Set(
+        current.jobs
+          .filter((job) => !removedIds.has(job.id))
+          .map((job) => job.id),
+      );
+      for (const id of savedIds) remainingIds.add(id);
+      if (savedIds.size !== validatedJobs.length)
+        throw new Error("Duplicate application ID in write.");
+      if (
+        validatedEvents.some((event) => !remainingIds.has(event.applicationId))
+      )
+        throw new Error("Activity references a missing application.");
       await jobs.bulkDelete(remove);
       if (remove.length)
         await events.where("applicationId").anyOf(remove).delete();
-      await jobs.bulkPut(jobApplicationSchema.array().parse(save));
-      await events.bulkAdd(applicationActivitySchema.array().parse(append));
+      await jobs.bulkPut(validatedJobs);
+      await events.bulkAdd(validatedEvents);
       const state = portable ?? current.portable;
       if (state) {
-        const removed = new Set(
-          remove.filter((id) => !save.some((j) => j.id === id)),
+        const removed = new Set(remove.filter((id) => !savedIds.has(id)));
+        const emailMatches = state.emailMatches.filter(
+          (m) => !removed.has(m.applicationId),
         );
+        if (
+          emailMatches.some((match) => !remainingIds.has(match.applicationId))
+        )
+          throw new Error("Email reference refers to a missing application.");
         await this.db.table("settings").put({
           id: "portable",
           value: portableStateSchema.parse({
             ...state,
-            emailMatches: state.emailMatches.filter(
-              (m) => !removed.has(m.applicationId),
-            ),
+            emailMatches,
           }),
         });
       }

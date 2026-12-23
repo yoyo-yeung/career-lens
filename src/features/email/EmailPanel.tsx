@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Mail, RefreshCw, X, ShieldCheck, ExternalLink } from "lucide-react";
 import {
   approveSuggestion,
+  emailUpdateWarning,
   alreadyMatched,
   messageKey,
   type EmailProvider,
@@ -12,7 +13,7 @@ import {
 import type { Snapshot, Changes } from "../../domain/application";
 import type { EmailPreferences } from "../../domain/portable-state";
 import { GmailProvider, prepareGoogle } from "./gmail";
-import { OutlookProvider, prepareOutlook, outlookRedirectUri } from "./outlook";
+import { outlookRedirectUri } from "./provider-utils";
 import { ManualEmailProvider, DemoEmailProvider } from "./manual";
 import { EmailSyncEngine } from "./sync";
 
@@ -68,6 +69,7 @@ export function EmailPanel({ open, close, demo, data, commit }: Props) {
   const [subject, setSubject] = useState("");
   const [sender, setSender] = useState("");
   const [body, setBody] = useState("");
+  const [receivedAt, setReceivedAt] = useState("");
   const [detected, setDetected] = useState(0);
   const [removeKind, setRemoveKind] = useState<EmailKind>("gmail");
   useEffect(() => {
@@ -179,10 +181,14 @@ export function EmailPanel({ open, close, demo, data, commit }: Props) {
   function prepare() {
     void perform("Preparing sign-in", async (signal) => {
       if (demo || !consent || !clientId.trim()) return;
-      const p =
-        kind === "gmail"
-          ? new GmailProvider(clientId.trim(), await prepareGoogle())
-          : new OutlookProvider(await prepareOutlook(clientId.trim()));
+      let p: EmailProvider;
+      if (kind === "gmail")
+        p = new GmailProvider(clientId.trim(), await prepareGoogle());
+      else {
+        const { OutlookProvider, prepareOutlook } = await import("./outlook");
+        signal.throwIfAborted();
+        p = new OutlookProvider(await prepareOutlook(clientId.trim()));
+      }
       if (signal.aborted) {
         await p.disconnect(false);
         return;
@@ -196,8 +202,22 @@ export function EmailPanel({ open, close, demo, data, commit }: Props) {
     if (!provider || !consent) return;
     void perform("Authorising mailbox", async (signal) => {
       setConnection("connecting");
+      const previousAccount = provider.accountKey;
       await provider.connect(signal);
       signal.throwIfAborted();
+      if (previousAccount !== provider.accountKey) {
+        setSuggestions((old) =>
+          old.filter(
+            (s) =>
+              s.message.provider !== provider.kind ||
+              s.message.accountKey === provider.accountKey,
+          ),
+        );
+        setSelected({});
+        setLast(undefined);
+        setFolders([]);
+        engine.current.clear();
+      }
       setConnection(provider.status());
       if (prefs.syncOnConnect) await syncProvider(provider, signal);
       else
@@ -224,6 +244,7 @@ export function EmailPanel({ open, close, demo, data, commit }: Props) {
         setDetected(0);
         setSelected({});
         setConsent(false);
+        setClientId("");
       }
     });
   }
@@ -231,12 +252,18 @@ export function EmailPanel({ open, close, demo, data, commit }: Props) {
     void perform("Processing local message", async (signal) => {
       const p = new ManualEmailProvider();
       await p.connect();
-      await p.add({ subject, sender, body });
+      await p.add({
+        subject,
+        sender,
+        body,
+        receivedAt: receivedAt ? new Date(receivedAt).toISOString() : undefined,
+      });
       await syncProvider(p, signal);
       await p.disconnect();
       setSubject("");
       setSender("");
       setBody("");
+      setReceivedAt("");
     });
   }
   function demoSync() {
@@ -250,8 +277,13 @@ export function EmailPanel({ open, close, demo, data, commit }: Props) {
   async function approve(candidate: Suggestion, applicationId: string) {
     const job = data.jobs.find((j) => j.id === applicationId);
     if (!job) return;
+    const warning = emailUpdateWarning(data, candidate, job);
+    if (warning && !window.confirm(warning + " Apply this status anyway?"))
+      return;
     void perform("Saving approved update", async () => {
-      await commit((current) => approveSuggestion(current, candidate, job));
+      await commit((current) =>
+        approveSuggestion(current, candidate, job, !!warning),
+      );
       setSuggestions((old) =>
         old.filter(
           (s) => messageKey(s.message) !== messageKey(candidate.message),
@@ -286,6 +318,7 @@ export function EmailPanel({ open, close, demo, data, commit }: Props) {
         setSender("");
         setSubject("");
         setBody("");
+        setReceivedAt("");
       }
       setDetected(0);
       setLast(undefined);
@@ -365,6 +398,7 @@ export function EmailPanel({ open, close, demo, data, commit }: Props) {
               Sender (optional)
               <input
                 value={sender}
+                disabled={!!busy}
                 onChange={(e) => setSender(e.target.value)}
               />
             </label>
@@ -372,7 +406,17 @@ export function EmailPanel({ open, close, demo, data, commit }: Props) {
               Subject
               <input
                 value={subject}
+                disabled={!!busy}
                 onChange={(e) => setSubject(e.target.value)}
+              />
+            </label>
+            <label>
+              Received date and time (optional)
+              <input
+                type="datetime-local"
+                value={receivedAt}
+                disabled={!!busy}
+                onChange={(e) => setReceivedAt(e.target.value)}
               />
             </label>
             <label>
@@ -380,6 +424,7 @@ export function EmailPanel({ open, close, demo, data, commit }: Props) {
               <textarea
                 rows={6}
                 value={body}
+                disabled={!!busy}
                 onChange={(e) => setBody(e.target.value)}
                 placeholder="Paste the recruitment email text"
               />
@@ -408,11 +453,44 @@ export function EmailPanel({ open, close, demo, data, commit }: Props) {
                           parts[0]?.match(/^Subject:\s*(.*)$/im)?.[1] ?? "",
                         );
                         setBody(parts.slice(1).join("\n\n"));
-                      } else setBody(text);
+                        const headerDate =
+                          parts[0]?.match(/^Date:\s*(.*)$/im)?.[1];
+                        const date = headerDate
+                          ? new Date(headerDate)
+                          : undefined;
+                        setReceivedAt(
+                          date && Number.isFinite(date.getTime())
+                            ? new Date(
+                                date.getTime() -
+                                  date.getTimezoneOffset() * 60_000,
+                              )
+                                .toISOString()
+                                .slice(0, 16)
+                            : "",
+                        );
+                      } else {
+                        setBody(text);
+                        setReceivedAt("");
+                      }
                     });
                 }}
               />
             </label>
+            <button
+              disabled={!!busy}
+              onClick={() => {
+                setSender("recruitment@example.invalid");
+                setSubject(
+                  "Interview invitation — Product Designer at Northstar Studio (fictional)",
+                );
+                setBody(
+                  "We invite you to an interview for the Product Designer role at Northstar Studio (fictional).",
+                );
+                setReceivedAt("");
+              }}
+            >
+              Use fictional email example
+            </button>
             <button
               className="primary"
               disabled={!!busy || (!subject.trim() && !body.trim())}
@@ -694,13 +772,16 @@ export function EmailPanel({ open, close, demo, data, commit }: Props) {
                 : "") ??
               "";
             const job = data.jobs.find((j) => j.id === target);
+            const warning = job && emailUpdateWarning(data, candidate, job);
             return (
               <article className="email-suggestion" key={key}>
                 <b>{candidate.message.subject || "(No subject)"}</b>
                 <small>
                   {label(candidate.message.provider)} ·{" "}
-                  {new Date(candidate.message.receivedAt).toLocaleString()} ·{" "}
-                  {candidate.message.sender}
+                  {candidate.message.receivedAt
+                    ? new Date(candidate.message.receivedAt).toLocaleString()
+                    : "Received date unknown"}{" "}
+                  · {candidate.message.sender}
                 </small>
                 <p>
                   Suggested status: <b>{candidate.classification.status}</b>
@@ -737,9 +818,20 @@ export function EmailPanel({ open, close, demo, data, commit }: Props) {
                 {candidate.applicationIds.length !== 1 && (
                   <p>Match is uncertain. Choose the correct application.</p>
                 )}
+                {candidate.applicationIds.length === 1 && (
+                  <p>
+                    One possible match based on the message text. Verify before
+                    approval.
+                  </p>
+                )}
                 {job && (
                   <p>
                     {job.status} → {candidate.classification.status}
+                  </p>
+                )}
+                {warning && (
+                  <p role="alert">
+                    {warning} Confirm only if this reflects the current outcome.
                   </p>
                 )}
                 <div className="email-actions">

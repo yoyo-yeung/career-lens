@@ -4,17 +4,17 @@
 
 Vite builds static HTML, JavaScript and Tailwind CSS for the configurable Pages path. Hash navigation selects personal records, editable demo (#demo), or the fixed sample dashboard (#sample). Local workflows require no service calls. Direct advertisement retrieval and OpenRouter requests are optional user-initiated operations.
 
-- `src/app` selects the view. The original sample dashboard uses Recharts and Fuse.js.
-- `src/features/workspace` presents the board, table, filters, reminders and native dialog. Zustand shares layout state. The query module provides deterministic search, inclusive date filtering and sorting. Reminders use the local calendar.
+- `src/app` selects the view. The original sample dashboard is loaded on demand and uses Recharts and Fuse.js. Personal workspace startup does not load charts, extraction, portability or email adapters.
+- `src/features/workspace` presents the board, table, filters, reminders and native dialog. Zustand shares layout state. The query module provides deterministic search, inclusive date filtering and sorting. Reminders use the local calendar and exclude closed statuses. Table pages show up to 100 records and Kanban lanes initially show 50 cards with a Show more control. Search, filter, bulk selection and exports still operate on the entire filtered result.
 - `src/domain/application.ts` defines Zod schemas, inferred types and the ApplicationRepository contract. The version 1 schema remains for migration and the sample dashboard.
 - `src/domain/service.ts` validates drafts, checks duplicates, records edits and status transitions, and implements undo.
-- `src/data/local.ts` implements IndexedDBApplicationRepository. Reads validate both stores. Mutations plan against a snapshot inside a read-write transaction, then write records and events together. A failed write rolls back. Stale timestamps reject conflicting edits.
+- `src/data/local.ts` implements IndexedDBApplicationRepository. Reads validate both stores. Mutations plan against a snapshot inside a read-write transaction, then write records and events together. A failed write rolls back. Stale record comparisons reject conflicting edits, including restores that reuse timestamps. Writes validate application and activity relationships before storing them.
 
 ## Persistence
 
 Dexie owns `careerlens:applications` and `careerlens:demo`. The demo seeds only when its database is first created. Pages projects on one origin share a storage boundary. Namespacing avoids accidental collisions but cannot isolate data from other scripts on that origin. Clearing browser data can remove records.
 
-Version 1 indexes applications by ID and submission date. Version 2 adds a status index and activities indexed by ID and application ID. Its upgrade validates legacy records, retains IDs and dates, maps stage to status, and records migration time as the first tracked timestamp. Missing values remain absent. Version 3 adds a settings store for portable workspace preferences and minimal email-match identifiers. Future migrations should append a version and test rollback.
+Version 1 indexes applications by ID and submission date. Version 2 adds a status index and activities indexed by ID and application ID. Its upgrade validates legacy records, retains IDs and dates, maps stage to status, and records migration time as the first tracked timestamp. Missing values remain absent. Version 3 adds a settings store for portable workspace preferences and minimal email-match identifiers. Version 4 removes embedded HTTP Basic Auth credentials from previously stored job URLs and URL provenance, preserving application IDs, status, timestamps and history. Future migrations should append a version and test rollback.
 
 All statuses support arbitrary transitions. Undo writes a compensating status transition. Deletion removes related events. The latest undo callback retains the deleted record and history in memory until another successful write, refresh or workspace switch. Restoration adds a timeline event.
 
@@ -32,7 +32,7 @@ The separate `extension/` application has its own Manifest V3, Vite build and po
 
 ## Optional email integration
 
-The shared email domain classifies and matches recruitment messages locally. Demo, manual, Gmail and Outlook providers implement the same interface. Gmail uses GIS token authorisation; Outlook uses MSAL Browser and a dedicated static redirect bridge. A session sync engine tracks bounded per-provider cursors, handles pagination and deduplication, and retains only suggested updates in memory. Approved updates, generic activity entries and minimal message references are written transactionally. Optional email synchronisation preferences extend the backward-compatible portable state. See [email integration](email-integration.md).
+The shared email domain classifies and matches recruitment messages locally. A status regression, closed status or email predating a recorded status change requires explicit additional confirmation. Manual messages may omit the received date when it is unknown. Demo, manual, Gmail and Outlook providers implement the same interface. Gmail uses GIS token authorisation; Outlook uses MSAL Browser and a dedicated static redirect bridge, with its adapter loaded only when Outlook sign-in is prepared. A session sync engine tracks bounded per-provider cursors, handles pagination and deduplication, and retains only suggested updates in memory. Approved updates, generic activity entries and minimal message references are written transactionally. Optional email synchronisation preferences extend the backward-compatible portable state. See [email integration](email-integration.md).
 
 ## Analytics
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
 import { create } from "zustand";
 import { ZodError } from "zod";
 import {
@@ -22,6 +22,7 @@ import { IndexedDBApplicationRepository } from "../../data/local";
 import { demoJobs, demoActivities } from "../../data/demo";
 import {
   statuses,
+  terminalStatuses,
   type Snapshot,
   type JobApplication,
   type Draft,
@@ -62,10 +63,11 @@ const Portability = lazy(() =>
     default: module.Portability,
   })),
 );
-const useLayout = create<{ dark: boolean; table: boolean }>(() => ({
+const defaultLayout = () => ({
   dark: window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false,
   table: false,
-}));
+});
+const useLayout = create<{ dark: boolean; table: boolean }>(defaultLayout);
 function message(err: unknown) {
   if (err instanceof ZodError)
     return err.issues
@@ -118,8 +120,7 @@ export function Workspace({ demo }: { demo: boolean }) {
       .then((result) => {
         if (live) {
           setData(result);
-          if (result.portable?.preferences)
-            useLayout.setState(result.portable.preferences);
+          useLayout.setState(result.portable?.preferences ?? defaultLayout());
         }
       })
       .catch((err) => {
@@ -154,7 +155,10 @@ export function Workspace({ demo }: { demo: boolean }) {
       setBusy(false);
     }
   }
-  async function commitPortability(plan: (current: Snapshot) => Changes) {
+  async function commitPortability(
+    plan: (current: Snapshot) => Changes,
+    resetView = false,
+  ) {
     const api = service.current;
     if (!api || !data || lock.current)
       throw new Error("Workspace is busy. Try again.");
@@ -165,11 +169,12 @@ export function Workspace({ demo }: { demo: boolean }) {
       const result = await api.read();
       setData(result);
       setUndo(undefined);
-      setSelected([]);
-      setFilters({});
-      setDue(false);
-      if (result.portable?.preferences)
-        useLayout.setState(result.portable.preferences);
+      if (resetView) {
+        setSelected([]);
+        setFilters({});
+        setDue(false);
+      }
+      useLayout.setState(result.portable?.preferences ?? defaultLayout());
     } finally {
       lock.current = false;
       setBusy(false);
@@ -197,10 +202,21 @@ export function Workspace({ demo }: { demo: boolean }) {
       setBusy(false);
     }
   }
-  const jobs = data?.jobs ?? [];
-  const reminders = jobs.filter((j) => j.followUp && j.followUp <= today);
-  const rows = selectJobs(due ? reminders : jobs, filters, sort, desc);
-  const targets = rows.filter((j) => selected.includes(j.id));
+  const jobs = useMemo(() => data?.jobs ?? [], [data]);
+  const reminders = useMemo(
+    () =>
+      jobs.filter(
+        (j) =>
+          j.followUp && j.followUp <= today && !terminalStatuses.has(j.status),
+      ),
+    [jobs, today],
+  );
+  const rows = useMemo(
+    () => selectJobs(due ? reminders : jobs, filters, sort, desc),
+    [due, reminders, jobs, filters, sort, desc],
+  );
+  const selectedIds = useMemo(() => new Set(selected), [selected]);
+  const targets = rows.filter((j) => selectedIds.has(j.id));
   function filter(next: Filters) {
     setFilters(next);
     setSelected([]);
@@ -233,7 +249,7 @@ export function Workspace({ demo }: { demo: boolean }) {
     rows,
     open,
     move,
-    selected,
+    selected: selectedIds,
     today,
     busy,
     toggle: (id: string) =>
@@ -352,6 +368,13 @@ export function Workspace({ demo }: { demo: boolean }) {
             <LayoutDashboard />
             Sample dashboard
           </a>
+          <a
+            href={import.meta.env.BASE_URL + "privacy.html"}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Privacy and local data
+          </a>
         </div>
       </aside>
       <main>
@@ -412,29 +435,31 @@ export function Workspace({ demo }: { demo: boolean }) {
                 Add application
               </button>
             </div>
-            <button
-              className="extract-trigger"
-              onClick={() => setAnalytics(true)}
-            >
-              View analytics
-            </button>
-            <button
-              className="extract-trigger"
-              disabled={!data || busy}
-              onClick={() => {
-                setEmailLoaded(true);
-                setEmailOpen(true);
-              }}
-            >
-              Email updates
-            </button>
-            <button
-              className="extract-trigger"
-              disabled={!data || busy}
-              onClick={() => setExtraction(true)}
-            >
-              Extract job advertisement
-            </button>
+            <div className="workspace-actions">
+              <button
+                className="extract-trigger"
+                onClick={() => setAnalytics(true)}
+              >
+                View analytics
+              </button>
+              <button
+                className="extract-trigger"
+                disabled={!data || busy}
+                onClick={() => {
+                  setEmailLoaded(true);
+                  setEmailOpen(true);
+                }}
+              >
+                Email updates
+              </button>
+              <button
+                className="extract-trigger"
+                disabled={!data || busy}
+                onClick={() => setExtraction(true)}
+              >
+                Extract job advertisement
+              </button>
+            </div>
             {demo && (
               <div className="notice">
                 Demo changes stay separate.{" "}
@@ -533,7 +558,7 @@ export function Workspace({ demo }: { demo: boolean }) {
                     />
                     {selected.length
                       ? selected.length + " selected"
-                      : "Select all"}
+                      : "Select all results"}
                   </label>
                   {!!targets.length && (
                     <>
@@ -580,6 +605,7 @@ export function Workspace({ demo }: { demo: boolean }) {
                 </div>
                 {table ? (
                   <Table
+                    key={JSON.stringify([filters, due, sort, desc])}
                     {...props}
                     sort={sort}
                     desc={desc}
@@ -589,7 +615,7 @@ export function Workspace({ demo }: { demo: boolean }) {
                     }}
                   />
                 ) : (
-                  <Board {...props} />
+                  <Board key={JSON.stringify([filters, due])} {...props} />
                 )}
               </>
             )}
@@ -616,7 +642,11 @@ export function Workspace({ demo }: { demo: boolean }) {
             preferences={{ dark, table }}
             demo={demo}
             close={() => setPortability(false)}
-            commit={commitPortability}
+            restored={() => {
+              setEmailOpen(false);
+              setEmailLoaded(false);
+            }}
+            commit={(plan) => commitPortability(plan, true)}
           />
         </Suspense>
       )}

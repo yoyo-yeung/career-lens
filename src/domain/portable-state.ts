@@ -1,5 +1,12 @@
-import { skillProfileSchema } from "./skills";
 import { z } from "zod";
+export const skillProfileSchema = z
+  .object({
+    confirmed: z.array(z.string().trim().min(1).max(150)).max(500),
+    unconfirmed: z.array(z.string().trim().min(1).max(150)).max(500),
+  })
+  .strict();
+export type SkillProfile = z.infer<typeof skillProfileSchema>;
+
 export const preferencesSchema = z
   .object({ dark: z.boolean(), table: z.boolean() })
   .strict();

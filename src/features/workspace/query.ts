@@ -17,6 +17,11 @@ export type SortKey =
   | "location"
   | "followUp"
   | "updatedAt";
+const collator = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: "base",
+});
+
 export function selectJobs(
   rows: JobApplication[],
   filters: Filters,
@@ -53,10 +58,11 @@ export function selectJobs(
       const x = a[key],
         y = b[key];
       if (!x || !y) return Number(!x) - Number(!y);
-      return (
-        (descending ? -1 : 1) *
-        x.localeCompare(y, undefined, { numeric: true, sensitivity: "base" })
-      );
+      const comparison =
+        key === "updatedAt"
+          ? Date.parse(x) - Date.parse(y)
+          : collator.compare(x, y);
+      return (descending ? -1 : 1) * comparison;
     });
 }
 export function localDate() {
