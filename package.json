@@ -17,6 +17,7 @@
     "test:extension": "npm run build:extension && playwright test --config extension/playwright.config.ts"
   },
   "dependencies": {
+    "@azure/msal-browser": "^5.32.0",
     "dexie": "^4.4.7",
     "fuse.js": "^7.5.0",
     "lucide-react": "^1.95.0",

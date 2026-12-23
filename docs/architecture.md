@@ -30,6 +30,10 @@ The shared extractor in `src/domain/job-extraction.ts` runs structured metadata 
 
 The separate `extension/` application has its own Manifest V3, Vite build and popup. It imports the shared domain schemas, capture format and local extraction service from `src/domain`. Its injected capture function is self-contained for browser script serialization. It has no access to web app storage. Versioned JSON file and clipboard transfer are validated by both ends, and the application confirms before saving. The web and extension builds remain independently deployable. See [browser extension](browser-extension.md).
 
+## Optional email integration
+
+The shared email domain classifies and matches recruitment messages locally. Demo, manual, Gmail and Outlook providers implement the same interface. Gmail uses GIS token authorisation; Outlook uses MSAL Browser and a dedicated static redirect bridge. A session sync engine tracks bounded per-provider cursors, handles pagination and deduplication, and retains only suggested updates in memory. Approved updates, generic activity entries and minimal message references are written transactionally. Optional email synchronisation preferences extend the backward-compatible portable state. See [email integration](email-integration.md).
+
 ## Input and integration boundaries
 
 Treat all external content as data. Keep unknown fields unset, show evidence with proposed updates and allow rejection. Prefer local rules for capture and email classification. Future provider adapters must work within browser capabilities, request minimal permissions and disclose what leaves the device. Keep manual workflows available when providers are disabled or unavailable.

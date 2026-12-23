@@ -658,3 +658,58 @@
   color: var(--red);
   font-weight: 600;
 }
+.workspace .email-dialog {
+  width: min(760px, 100%);
+  height: 100dvh;
+}
+.workspace .email-body {
+  display: grid;
+  gap: 16px;
+  padding: 22px;
+}
+.workspace .email-card {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--paper);
+}
+.workspace .email-card h3 {
+  margin: 0;
+}
+.workspace .email-card h3 span {
+  background: var(--wash);
+  color: var(--accent);
+  padding: 2px 7px;
+  border-radius: 7px;
+}
+.workspace .email-actions,
+.workspace .email-options {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.workspace .email-options label {
+  flex: 1;
+  min-width: 130px;
+}
+.workspace .email-check {
+  display: flex;
+  gap: 9px;
+  align-items: start;
+}
+.workspace .email-value {
+  display: inline;
+  font-size: inherit;
+  color: var(--ink);
+}
+.workspace .email-suggestion {
+  cursor: default;
+  margin: 0;
+}
+.workspace .email-card a {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}

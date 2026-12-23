@@ -42,6 +42,11 @@ import {
 } from "./query";
 import "./workspace.css";
 
+const EmailPanel = lazy(() =>
+  import("../email/EmailPanel").then((module) => ({
+    default: module.EmailPanel,
+  })),
+);
 const ExtractionDialog = lazy(() =>
   import("../extraction/ExtractionDialog").then((module) => ({
     default: module.ExtractionDialog,
@@ -68,6 +73,8 @@ export function Workspace({ demo }: { demo: boolean }) {
   const [extraction, setExtraction] = useState(
     () => window.location.hash === "#capture",
   );
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [emailLoaded, setEmailLoaded] = useState(false);
   const [extracted, setExtracted] = useState<ExtractionResult>();
   const [portability, setPortability] = useState(false);
   const [data, setData] = useState<Snapshot>();
@@ -164,6 +171,7 @@ export function Workspace({ demo }: { demo: boolean }) {
     try {
       await api.applyPortability(data, (current) => ({
         portable: {
+          ...current.portable,
           preferences: next,
           emailMatches: current.portable?.emailMatches ?? [],
         },
@@ -346,6 +354,16 @@ export function Workspace({ demo }: { demo: boolean }) {
         <button
           className="extract-trigger"
           disabled={!data || busy}
+          onClick={() => {
+            setEmailLoaded(true);
+            setEmailOpen(true);
+          }}
+        >
+          Email updates
+        </button>
+        <button
+          className="extract-trigger"
+          disabled={!data || busy}
           onClick={() => setExtraction(true)}
         >
           Extract job advertisement
@@ -500,6 +518,17 @@ export function Workspace({ demo }: { demo: boolean }) {
           </>
         )}
       </main>
+      {emailLoaded && data && (
+        <Suspense fallback={<p role="status">Opening email settings…</p>}>
+          <EmailPanel
+            open={emailOpen}
+            close={() => setEmailOpen(false)}
+            demo={demo}
+            data={data}
+            commit={commitPortability}
+          />
+        </Suspense>
+      )}
       {portability && data && (
         <Suspense fallback={<p role="status">Opening data portability…</p>}>
           <Portability

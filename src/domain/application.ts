@@ -91,7 +91,7 @@ export const applicationActivitySchema = z
     previousStatus: status.optional(),
     newStatus: status.optional(),
     description: text,
-    source: z.enum(["manual", "demo", "migration", "undo", "csv"]),
+    source: z.enum(["manual", "demo", "migration", "undo", "csv", "email"]),
     timestamp: z.iso.datetime(),
   })
   .refine(

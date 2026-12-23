@@ -40,7 +40,7 @@ Confirmation commits the full valid import in a single IndexedDB transaction. St
 
 ## JSON backup
 
-The current format is an object containing format (CareerLens), version (2), exportedAt, jobs, activities and portable. Portable contains preferences (dark and table booleans when available) and emailMatches (a list of id, applicationId, provider, messageId and matchedAt). Email matching is reserved for future optional integrations. The app currently creates no mailbox records. Version 1 (same jobs and activities without portable metadata) migrates with an empty email match list. Unknown versions fail validation.
+The current format is an object containing format (CareerLens), version (2), exportedAt, jobs, activities and portable. Portable contains preferences (dark and table booleans when available) and emailMatches (a list of id, applicationId, provider, messageId and matchedAt). Optional email integrations save only approved message references, with a pseudonymous account key when available. Manual and fictional demo references are also supported. Portable email preferences contain the lookback and refresh settings. No raw message content, client credentials or authorisation state is included. Version 1 (same jobs and activities without portable metadata) migrates with an empty email match list. Unknown versions fail validation.
 
 Export validates and serialises only supported domain fields. Credentials, passwords, access and refresh tokens, raw mailbox contents and authorisation state are outside the backup schema. Free-text application fields are retained as entered.
 

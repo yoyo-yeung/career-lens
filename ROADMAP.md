@@ -20,11 +20,11 @@
 
 - [x] Extract candidate fields from pasted job advertisements with evidence and user review
 - [x] Optional Chrome/Edge extension with on-demand capture and validated transfer
-- [ ] Suggest recruitment updates from pasted emails using deterministic matching
+- [x] Suggest recruitment updates from pasted emails using deterministic matching
 - [ ] Calculate response times and stage conversions from recorded events
 
 ## 4. Optional providers
 
-- [ ] Evaluate browser-only Gmail and Outlook access with scoped consent and disconnect controls
+- [x] Browser-only Gmail and Outlook adapters, consent and disconnect controls (live registration/verification pending)
 - [x] Offer opt-in OpenRouter assistance with payload review and validated suggestions
 - [ ] Test the full local workflow with all providers disconnected
