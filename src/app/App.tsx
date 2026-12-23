@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { Workspace } from "../features/workspace/Workspace";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { create } from "zustand";
 import {
   BriefcaseBusiness,
@@ -17,7 +18,7 @@ import { summarize } from "../features/overview/summary";
 const usePeriod = create<{ weeks: number; setWeeks: (weeks: number) => void }>(
   (set) => ({ weeks: 12, setWeeks: (weeks) => set({ weeks }) }),
 );
-export function App() {
+function SampleDashboard() {
   const [all, setAll] = useState(false);
   const [rows, setRows] = useState<Application[]>([]);
   const { weeks, setWeeks } = usePeriod();
@@ -45,6 +46,9 @@ export function App() {
               </button>
             ))}
           </nav>
+          <a className="control" href="#personal">
+            My workspace
+          </a>
           <span className="demo">
             <ShieldCheck size={16} />
             Demo mode
@@ -88,4 +92,14 @@ export function App() {
       </main>
     </>
   );
+}
+
+function subscribe(listener: () => void) {
+  window.addEventListener("hashchange", listener);
+  return () => window.removeEventListener("hashchange", listener);
+}
+export function App() {
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash);
+  if (hash === "#sample") return <SampleDashboard />;
+  return <Workspace key={hash} demo={hash === "#demo"} />;
 }

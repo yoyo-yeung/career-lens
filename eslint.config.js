@@ -5,6 +5,7 @@ import globals from "globals";
 export default ts.config(
   {
     ignores: [
+      ".github/modernize/.runtime/**",
       "dist/**",
       "coverage/**",
       "playwright-report/**",

@@ -1,8 +1,21 @@
 # CareerLens
 
-A local-first job application assistant for the browser. This first milestone lets you explore a sample dashboard, change the reporting window, search applications and filter by status. It works without accounts, extensions, mailbox access or API keys.
+A local-first job application manager for the browser. No server logic, accounts, extensions, mailbox access or API keys are required.
 
-The demo uses fictional records held in memory. It does not accept personal records yet. Local editing, CSV import and export, and complete JSON backup and restore are planned together for the next milestone.
+## Track applications
+
+- Choose **Add application** to enter a company and job title. New records default to Saved. Dates, salary, skills, working arrangements, sources, notes, tags and CV versions are optional.
+- Open a company or role to edit details and review its timeline. A matching URL, company and role, or company and job reference triggers a duplicate warning.
+- Drag cards between board columns or use the status dropdown with a keyboard. All eleven statuses are available in any order. Jump directly to a column or use the arrow buttons. In Table, choose a heading to sort.
+- Search by company, role, tag, skills, source, location, reference, CV version or notes. Combine sidebar filters and an inclusive application date range. On mobile, open the sliders icon for navigation and filters.
+- Select visible records to change status or CV version together, or delete them. Undo reverses the latest status change or restores a deletion with its history. Undo lasts until another successful write, workspace switch or reload. Other edits made alongside a status change remain saved.
+- Follow-ups due lists dates today or earlier according to the local calendar while the app is open. Clear or reschedule the date to dismiss a reminder.
+
+## Data and demo
+
+Personal records live in IndexedDB for this browser profile and origin and survive refreshes. Clearing site data can remove records. CSV transfer and complete JSON backup and restore are planned.
+
+**Try demo data** opens a separate editable fictional board. **Sample dashboard** displays the fixed analytics example.
 
 ## Run locally
 

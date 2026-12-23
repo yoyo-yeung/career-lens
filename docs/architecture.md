@@ -2,19 +2,25 @@
 
 ## Current runtime
 
-Vite builds HTML, JavaScript and Tailwind CSS for a configurable Pages path. React switches views in memory, so refreshes require no route rewrites. The dashboard uses Recharts and the application list uses Fuse.js. The runtime makes no service calls.
+Vite builds static HTML, JavaScript and Tailwind CSS for the configurable Pages path. Hash navigation selects personal records, editable demo (#demo), or the fixed sample dashboard (#sample). The runtime makes no service calls.
 
-- `src/app` composes the demo repository and views. Zustand holds the reporting window. Search and status belong to the list component.
-- `src/domain` defines the application schema and asynchronous repository contract. Zod validates calendar dates and stages. The current model covers submitted applications with known roles, companies and dates. Incomplete captures will need a draft model.
-- `src/data` provides deterministic sample records and a separate read-only Dexie adapter. The demo never opens the personal database. Repositories return newest submissions first.
-- `src/features/overview` derives weekly counts and current status from the same submission window. Weeks use UTC calendar dates and include the displayed end date. Interviews and offers count current stages, not historical transitions.
-- `src/features/applications` presents recent rows or searches and filters the selected period.
+- `src/app` selects the view. The original sample dashboard uses Recharts and Fuse.js.
+- `src/features/workspace` presents the board, table, filters, reminders and native dialog. Zustand shares layout state. The query module provides deterministic search, inclusive date filtering and sorting. Reminders use the local calendar.
+- `src/domain/application.ts` defines Zod schemas, inferred types and the ApplicationRepository contract. The version 1 schema remains for migration and the sample dashboard.
+- `src/domain/service.ts` validates drafts, checks duplicates, records edits and status transitions, and implements undo.
+- `src/data/local.ts` implements IndexedDBApplicationRepository. Reads validate both stores. Mutations plan against a snapshot inside a read-write transaction, then write records and events together. A failed write rolls back. Stale timestamps reject conflicting edits.
 
-## Persistence and portability plan
+## Persistence
 
-Dexie owns the IndexedDB database `careerlens:applications`. Version 1 indexes applications by ID and submission date. Pages projects on one origin share a storage boundary. Namespacing avoids accidental collisions but cannot isolate data from other scripts on that origin. Clearing browser data can remove local records.
+Dexie owns `careerlens:applications` and `careerlens:demo`. The demo seeds only when its database is first created. Pages projects on one origin share a storage boundary. Namespacing avoids accidental collisions but cannot isolate data from other scripts on that origin. Clearing browser data can remove records.
 
-Before enabling personal records, add validated repository mutations and migration tests. Keep provenance with each imported value and preserve manual corrections. Use Papa Parse for CSV with a mapping preview, row errors, duplicate review and spreadsheet formula safeguards. CSV is for interchange. Versioned JSON must round-trip all user data including IDs, history, settings and provenance. Exclude credentials. Validate and migrate a backup before confirmation and transactional restore. Test rollback on failure.
+Version 1 indexes applications by ID and submission date. Version 2 adds a status index and activities indexed by ID and application ID. Its upgrade validates legacy records, retains IDs and dates, maps stage to status, and records migration time as the first tracked timestamp. Missing values remain absent. Future migrations should append a version and test rollback.
+
+All statuses support arbitrary transitions. Undo writes a compensating status transition. Deletion removes related events. The latest undo callback retains the deleted record and history in memory until another successful write, refresh or workspace switch. Restoration adds a timeline event.
+
+## Portability plan
+
+Use Papa Parse for CSV with a mapping preview, row errors, duplicate review and spreadsheet formula safeguards. Versioned JSON must round-trip all user data including IDs, history, settings and provenance. Exclude credentials. Validate and migrate a backup before confirmation and transactional restore. Test rollback on failure.
 
 ## Input and integration boundaries
 

@@ -4,14 +4,17 @@
 
 - [x] Static Pages build, strict TypeScript, linting, formatting and automated tests
 - [x] Responsive sample dashboard and searchable application list
-- [x] Shared schema, repository contract and read-only Dexie adapter
+- [x] Shared schema, repository contract and Dexie adapter
 
 ## 2. Personal records and portability
 
-- [ ] Separate personal workspace with local create, edit, delete and stage history
+- [x] Personal workspace with transactional CRUD, activity history, migration and undo
+- [x] Kanban, keyboard status controls, sortable table, search, filters and bulk editing
+- [x] Follow-up reminders, duplicate review, notes, tags and CV versions
+- [x] Responsive light and dark modes and isolated editable demo
 - [ ] CSV import and export with mapping, validation, duplicate handling and safe spreadsheet output
 - [ ] Complete versioned JSON backup and restore with preview, migration, round-trip and rollback tests
-- [ ] Verify storage failure handling and sample isolation before enabling personal use
+- [x] Verify storage failure handling and sample isolation
 
 ## 3. Capture and insights
 

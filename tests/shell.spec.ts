@@ -7,7 +7,7 @@ test("works under the Pages base without external services", async ({
   page.on("request", (req) => {
     if (!req.url().startsWith(baseURL!)) external.push(req.url());
   });
-  await page.goto("./");
+  await page.goto("./#sample");
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await expect(page.locator("tbody tr")).toHaveCount(5);
   await expect(page.locator(".recharts-surface").first()).toBeVisible();

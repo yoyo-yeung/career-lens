@@ -1,0 +1,441 @@
+import { useState, useEffect, useRef } from "react";
+import { create } from "zustand";
+import { ZodError } from "zod";
+import {
+  ScanSearch,
+  Columns3,
+  List,
+  Bell,
+  Sun,
+  Moon,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  LayoutDashboard,
+  BriefcaseBusiness,
+  FlaskConical,
+  Undo2,
+  Database,
+  FolderOpen,
+} from "lucide-react";
+import { IndexedDBApplicationRepository } from "../../data/local";
+import { demoJobs } from "../../data/demo";
+import {
+  statuses,
+  type Snapshot,
+  type JobApplication,
+  type Draft,
+  type Status,
+} from "../../domain/application";
+import { ApplicationService, type Undo } from "../../domain/service";
+import { Board, Table } from "./Views";
+import { Panel } from "./Panel";
+import {
+  choices,
+  selectJobs,
+  localDate,
+  type Filters,
+  type SortKey,
+} from "./query";
+import "./workspace.css";
+
+const useLayout = create<{ dark: boolean; table: boolean }>(() => ({
+  dark: window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false,
+  table: false,
+}));
+function message(err: unknown) {
+  if (err instanceof ZodError)
+    return err.issues
+      .map((i) => i.path.join(".") + " — " + i.message)
+      .join(" · ");
+  if (err instanceof Error && err.name === "Error") return err.message;
+  return "Local storage unavailable. Check browser permissions and free space, then reload.";
+}
+export function Workspace({ demo }: { demo: boolean }) {
+  const [data, setData] = useState<Snapshot>();
+  const service = useRef<ApplicationService | null>(null);
+  const lock = useRef(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [today, setToday] = useState(localDate);
+  const [panel, setPanel] = useState<JobApplication | "new">();
+  const [undo, setUndo] = useState<Undo>();
+  const [filters, setFilters] = useState<Filters>({});
+  const [mobile, setMobile] = useState(false);
+  const [due, setDue] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [sort, setSort] = useState<SortKey>("updatedAt");
+  const [desc, setDesc] = useState(true);
+  const { dark, table } = useLayout();
+  useEffect(() => {
+    let live = true;
+    const repo = demo
+      ? new IndexedDBApplicationRepository("careerlens:demo", demoJobs)
+      : new IndexedDBApplicationRepository();
+    const api = (service.current = new ApplicationService(
+      repo,
+      demo ? "demo" : "manual",
+    ));
+    api
+      .read()
+      .then((result) => {
+        if (live) setData(result);
+      })
+      .catch((err) => {
+        if (live) setError(message(err));
+      });
+    const timer = setInterval(() => setToday(localDate()), 30000);
+    return () => {
+      live = false;
+      repo.close();
+      clearInterval(timer);
+    };
+  }, [demo]);
+  async function run(
+    operation: (api: ApplicationService) => Promise<Undo | void>,
+  ) {
+    const api = service.current;
+    if (!api || lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const action = await operation(api);
+      setUndo(() => action || undefined);
+      setPanel(undefined);
+      setSelected([]);
+      setData(await api.read());
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  const jobs = data?.jobs ?? [];
+  const reminders = jobs.filter((j) => j.followUp && j.followUp <= today);
+  const rows = selectJobs(due ? reminders : jobs, filters, sort, desc);
+  const targets = rows.filter((j) => selected.includes(j.id));
+  function filter(next: Filters) {
+    setFilters(next);
+    setSelected([]);
+  }
+  function showDue(value: boolean) {
+    setDue(value);
+    filter({});
+    setMobile(false);
+  }
+  function open(j: JobApplication | "new") {
+    if (!busy) {
+      setError("");
+      setPanel(j);
+    }
+  }
+  function move(job: JobApplication, status: Status) {
+    if (job.status !== status) void run((api) => api.update([job], { status }));
+  }
+  function remove(group: JobApplication[]) {
+    if (
+      window.confirm(
+        "Delete " + group.length + " application(s) and their history?",
+      )
+    )
+      void run((api) => api.delete(group));
+  }
+  const props = {
+    rows,
+    open,
+    move,
+    selected,
+    today,
+    busy,
+    toggle: (id: string) =>
+      setSelected((ids) =>
+        ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id],
+      ),
+  };
+  function save(draft: Draft, confirmed: boolean) {
+    void run(async (api) => {
+      if (panel && panel !== "new")
+        return api.update([panel], draft, confirmed);
+      await api.create(draft, confirmed);
+      showDue(false);
+    });
+  }
+  return (
+    <div className={"workspace" + (dark ? " night" : "")}>
+      <aside className={mobile ? "expanded" : ""}>
+        <div className="brand">
+          <ScanSearch size={30} />
+          CareerLens
+          <button
+            className="mobile"
+            aria-label="Navigation and filters"
+            aria-expanded={mobile}
+            onClick={() => setMobile(!mobile)}
+          >
+            <SlidersHorizontal />
+          </button>
+        </div>
+        <div className="sidebody">
+          <h4>{demo ? "Demo workspace" : "Workspace"}</h4>
+          <button
+            className={!due ? "active" : ""}
+            onClick={() => showDue(false)}
+          >
+            <BriefcaseBusiness />
+            Applications <span>{jobs.length}</span>
+          </button>
+          <button className={due ? "active" : ""} onClick={() => showDue(true)}>
+            <Bell />
+            Follow-ups due <span>{reminders.length}</span>
+          </button>
+          <h4>
+            Filters <button onClick={() => filter({})}>Clear</button>
+          </h4>
+          {(Object.keys(choices) as (keyof typeof choices)[]).map((k) => {
+            const options =
+              k === "status"
+                ? statuses
+                : Array.from(
+                    new Set(jobs.map((j) => j[k]).filter(Boolean)),
+                  ).sort();
+            return (
+              <label key={k}>
+                {choices[k]}
+                <select
+                  value={filters[k] ?? ""}
+                  onChange={(e) => filter({ ...filters, [k]: e.target.value })}
+                >
+                  <option value="">All</option>
+                  {options.map((o) => (
+                    <option key={o}>{o}</option>
+                  ))}
+                </select>
+              </label>
+            );
+          })}
+          <label>
+            Applied from
+            <input
+              type="date"
+              value={filters.from ?? ""}
+              onChange={(e) => filter({ ...filters, from: e.target.value })}
+            />
+          </label>
+          <label>
+            Applied through
+            <input
+              type="date"
+              value={filters.to ?? ""}
+              onChange={(e) => filter({ ...filters, to: e.target.value })}
+            />
+          </label>
+          <button className="mobile primary" onClick={() => setMobile(false)}>
+            Show {rows.length} results
+          </button>
+          <h4>Explore</h4>
+          <a href={demo ? "#personal" : "#demo"}>
+            <FlaskConical />
+            {demo ? "My workspace" : "Try demo data"}
+          </a>
+          <a href="#sample">
+            <LayoutDashboard />
+            Sample dashboard
+          </a>
+        </div>
+      </aside>
+      <main>
+        <div className="topline">
+          <small>
+            <Database size={15} />
+            {demo
+              ? "Demo mode · Fictional data"
+              : "Personal · Stored in this browser"}
+          </small>
+          <button
+            aria-label={dark ? "Light mode" : "Dark mode"}
+            onClick={() => useLayout.setState({ dark: !dark })}
+          >
+            {dark ? <Sun /> : <Moon />}
+          </button>
+        </div>
+        <div className="heading">
+          <h1>
+            {due ? "Follow-ups due" : "Applications"} <span>{rows.length}</span>
+          </h1>
+          <button
+            className="primary"
+            disabled={!data || busy}
+            onClick={() => open("new")}
+          >
+            <Plus size={18} />
+            Add application
+          </button>
+        </div>
+        {demo && (
+          <div className="notice">
+            Demo changes stay separate.{" "}
+            <a href="#personal">Return to personal workspace</a>
+          </div>
+        )}
+        {!due && reminders.length > 0 && (
+          <button className="notice" onClick={() => showDue(true)}>
+            <Bell size={16} />
+            {reminders.length} follow-ups due or overdue
+          </button>
+        )}
+        <div className="tools">
+          <div className="tabs">
+            <button
+              aria-pressed={!table}
+              onClick={() => useLayout.setState({ table: false })}
+            >
+              <Columns3 />
+              Board
+            </button>
+            <button
+              aria-pressed={table}
+              onClick={() => useLayout.setState({ table: true })}
+            >
+              <List />
+              Table
+            </button>
+          </div>
+          <label className="search">
+            <Search size={17} />
+            <input
+              type="search"
+              aria-label="Search applications"
+              placeholder="Search applications, tags…"
+              value={filters.search ?? ""}
+              onChange={(e) => filter({ ...filters, search: e.target.value })}
+            />
+          </label>
+        </div>
+        {error && !panel && (
+          <div role="alert">
+            {error} <button onClick={() => location.reload()}>Reload</button>
+          </div>
+        )}
+        {undo && (
+          <div role="status">
+            <button disabled={busy} onClick={() => run(undo)}>
+              <Undo2 size={16} />
+              Undo last change
+            </button>
+          </div>
+        )}
+        {!data ? (
+          !error && <p>Opening local workspace…</p>
+        ) : !rows.length ? (
+          <section className="empty">
+            <FolderOpen size={42} />
+            <h2>
+              {!jobs.length
+                ? "Start your job search"
+                : Object.values(filters).some(Boolean)
+                  ? "No matching applications"
+                  : "You’re all caught up"}
+            </h2>
+            {!jobs.length ? (
+              <>
+                <p>Save a job to track its progress, notes and next steps.</p>
+                {!demo && <a href="#demo">Explore the demo board →</a>}
+              </>
+            ) : (
+              <button onClick={() => showDue(false)}>
+                Show all applications
+              </button>
+            )}
+          </section>
+        ) : (
+          <>
+            <div className="bulk">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={targets.length === rows.length}
+                  onChange={(e) =>
+                    setSelected(e.target.checked ? rows.map((j) => j.id) : [])
+                  }
+                />
+                {selected.length ? selected.length + " selected" : "Select all"}
+              </label>
+              {!!targets.length && (
+                <>
+                  <select
+                    disabled={busy}
+                    aria-label="Bulk status"
+                    value=""
+                    onChange={(e) => {
+                      const status = e.target.value as Status;
+                      if (status)
+                        void run((api) => api.update(targets, { status }));
+                    }}
+                  >
+                    <option value="">Change status…</option>
+                    {statuses.map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                  </select>
+                  <button
+                    disabled={busy}
+                    onClick={() => {
+                      const cv = prompt(
+                        "Set CV version for selected applications (blank clears it)",
+                      );
+                      if (cv !== null)
+                        void run((api) =>
+                          api.update(targets, {
+                            cvVersion: cv.trim() || undefined,
+                          }),
+                        );
+                    }}
+                  >
+                    Set CV
+                  </button>
+                  <button
+                    disabled={busy}
+                    className="danger"
+                    onClick={() => remove(targets)}
+                  >
+                    Delete selected
+                  </button>
+                </>
+              )}
+            </div>
+            {table ? (
+              <Table
+                {...props}
+                sort={sort}
+                desc={desc}
+                order={(k) => {
+                  setSort(k);
+                  setDesc(k === sort ? !desc : false);
+                }}
+              />
+            ) : (
+              <Board {...props} />
+            )}
+          </>
+        )}
+      </main>
+      {panel && data && (
+        <Panel
+          job={panel === "new" ? undefined : panel}
+          data={data}
+          demo={demo}
+          close={() => {
+            setPanel(undefined);
+            setError("");
+          }}
+          save={save}
+          remove={() => panel !== "new" && remove([panel])}
+          error={error}
+          busy={busy}
+        />
+      )}
+    </div>
+  );
+}

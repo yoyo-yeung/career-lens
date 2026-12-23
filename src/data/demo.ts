@@ -1,6 +1,8 @@
 import {
   applicationSchema,
-  type ApplicationRepository,
+  jobApplicationSchema,
+  statuses,
+  type LegacyApplicationRepository,
 } from "../domain/application";
 
 const companies = [
@@ -51,8 +53,24 @@ const records = [6, 4, 7, 3, 5, 2, 4, 6, 2, 3, 1, 2].flatMap((count, week) =>
     });
   }),
 );
-export const demoRepository: ApplicationRepository = {
+export const demoRepository: LegacyApplicationRepository = {
   async list() {
     return structuredClone(records);
   },
 };
+
+export const demoJobs = records.slice(0, 22).map((row, i) => {
+  const status = statuses[i % statuses.length];
+  const timestamp = row.applied + "T12:00:00.000Z";
+  return jobApplicationSchema.parse({
+    ...row,
+    status,
+    applied: status === "Saved" ? undefined : row.applied,
+    source: ["Company site", "Referral", "Job board"][i % 3],
+    arrangement: ["Hybrid", "Remote", "On-site"][i % 3],
+    tags: [i % 2 ? "Product" : "Design systems"],
+    cvVersion: "Design v" + ((i % 3) + 1),
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  });
+});
