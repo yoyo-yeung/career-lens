@@ -34,3 +34,12 @@
 - [x] Bound large workspace rendering and defer optional chart and Outlook loading
 - [ ] Validate live provider authorisation with registered dedicated test accounts
 - [ ] Verify the GitHub Pages release and CI run on the remote repository
+
+## 5. Portfolio release
+
+- [x] Configure GitHub Actions verification, static Pages deployment and extension artifact
+- [x] Expand fictional email examples and document the complete credential-free workflow
+- [x] Add MIT licence with owner approval
+- [x] Capture production screenshots and document the release
+- [x] Pass desktop/mobile browser checks on two static repository subpaths and the unpacked extension test
+- [ ] Enable Pages publishing source and verify the remote deployment

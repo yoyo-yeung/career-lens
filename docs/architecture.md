@@ -41,3 +41,7 @@ The analytics feature derives a unique-record cohort from the validated local sn
 ## Input and integration boundaries
 
 Treat all external content as data. Keep unknown fields unset, show evidence with proposed updates and allow rejection. Prefer local rules for capture and email classification. Future provider adapters must work within browser capabilities, request minimal permissions and disclose what leaves the device. Keep manual workflows available when providers are disabled or unavailable.
+
+## Release and static hosting
+
+The GitHub Actions workflow validates the locked npm installation, lint, formatting, types, unit/integration tests, and both browser suites before uploading the Pages build and unpacked extension artifact. The Pages deployment job runs on main after verification. Vite builds with the configured Pages base path. Browser tests serve the built files from that exact prefix using a file-only local test server with no route fallback. Hash routes, the separate OAuth redirect entry point and the privacy page work as static files. The local test server is development tooling only. No deployed process, Worker bundle or credentials are needed to run the core application.

@@ -188,3 +188,36 @@ test("local email review can dismiss suggestions and explicitly override regress
   ).toHaveValue("Interview");
   expect(external).toEqual([]);
 });
+
+test("fictional demo messages cover recruitment stages and require ambiguous match review", async ({
+  page,
+}) => {
+  await page.goto("./#demo");
+  const external: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).origin !== new URL(page.url()).origin)
+      external.push(request.url());
+  });
+  await page
+    .getByRole("button", { name: "Email updates", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Email integrations" });
+  await dialog.getByLabel("Email provider").selectOption("demo");
+  await dialog.getByRole("button", { name: "Load demo emails" }).click();
+  const suggestions = dialog.locator(".email-suggestion");
+  await expect(suggestions).toHaveCount(6);
+  const ambiguous = suggestions.filter({ hasText: "two possible vacancies" });
+  await expect(
+    ambiguous.getByText("Match is uncertain. Choose the correct application."),
+  ).toBeVisible();
+  await expect(
+    ambiguous.getByRole("button", { name: "Approve update" }),
+  ).toBeDisabled();
+  await expect(
+    ambiguous
+      .getByLabel("Choose application")
+      .locator("option")
+      .filter({ hasText: "Possible match" }),
+  ).not.toHaveCount(0);
+  expect(external).toEqual([]);
+});

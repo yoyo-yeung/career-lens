@@ -7,9 +7,11 @@ The optional Manifest V3 extension is built from the same npm project as CareerL
 From the repository root, using the Node version in .nvmrc:
 
 ```sh
-npm install
+npm ci
 npm run build:extension
 ```
+
+The GitHub Actions verification workflow uploads a `careerlens-extension` artifact. Download and extract it, then load the folder containing `manifest.json`. CI builds on the pinned Node version and does not publish to extension stores.
 
 The unpacked extension is in `extension/dist/`, which contains its own manifest and bundled assets. The web build remains `npm run build`, with output in `dist/`.
 

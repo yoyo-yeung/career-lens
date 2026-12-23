@@ -6,7 +6,7 @@ export default defineConfig({
   workers: 1,
   use: { baseURL },
   webServer: {
-    command: "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort",
+    command: "node scripts/serve-static.mjs",
     url: baseURL,
   },
   projects: [

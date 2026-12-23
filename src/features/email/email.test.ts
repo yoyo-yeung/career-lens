@@ -15,6 +15,7 @@ import { OutlookProvider, type OutlookAuth } from "./outlook";
 import { EmailSyncEngine } from "./sync";
 import { ExpiredTokenError, RateLimitError, textBody } from "./provider-utils";
 import { ManualEmailProvider, DemoEmailProvider } from "./manual";
+import { demoJobs } from "../../data/demo";
 import { exportBackup } from "../portability/backup";
 const now = "2026-12-23T12:00:00.000Z";
 const job = jobApplicationSchema.parse({
@@ -322,7 +323,20 @@ test("manual and demo providers work without external APIs and HTML is inert", a
   expect((await collect(p))[0]?.body).toBe("Interview invitation\n");
   const demo = new DemoEmailProvider();
   await demo.connect();
-  expect(await collect(demo)).toHaveLength(2);
+  const messages = await collect(demo);
+  expect(messages).toHaveLength(6);
+  expect(messages.map((message) => classifyEmail(message)?.status)).toEqual([
+    "Interview",
+    "Under review",
+    "Acknowledged",
+    "Assessment",
+    "Rejected",
+    "Interview",
+  ]);
+  expect(matchApplications(messages[5]!, demoJobs).length).toBeGreaterThan(1);
+  for (const message of messages.slice(0, 5)) {
+    expect(matchApplications(message, demoJobs).length).toBeGreaterThan(0);
+  }
   expect(
     textBody("<script>window.evil=true</script><p>Text</p>", true),
   ).not.toContain("evil");

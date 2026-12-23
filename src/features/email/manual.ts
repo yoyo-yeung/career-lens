@@ -65,5 +65,25 @@ export class DemoEmailProvider extends ManualEmailProvider {
       subject: "UX Designer at Figma",
       body: "Thank you for applying for the UX Designer role at Figma. Your application is under review.",
     });
+    await this.add({
+      sender: "applications@example.invalid",
+      subject: "Application confirmation — Senior Product Designer at Stripe",
+      body: "Thank you for applying. We received your application for Senior Product Designer at Stripe.",
+    });
+    await this.add({
+      sender: "assessment@example.invalid",
+      subject: "Assessment invitation — Design Engineer at Notion",
+      body: "Please complete a technical test for the Design Engineer role at Notion.",
+    });
+    await this.add({
+      sender: "careers@example.invalid",
+      subject: "Application decision — UI Designer at Spotify",
+      body: "We are proceeding with other candidates for the UI Designer role at Spotify.",
+    });
+    await this.add({
+      sender: "recruitment@example.invalid",
+      subject: "Interview invitation — two possible vacancies",
+      body: "We invite you to an interview. Your applications include Product Designer at Linear and UX Designer at Figma. Please confirm which vacancy this invitation concerns.",
+    });
   }
 }
