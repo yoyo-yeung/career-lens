@@ -34,7 +34,8 @@ export function uniqueJobs(jobs: JobApplication[]) {
   const byId = new Map<string, JobApplication>();
   for (const job of jobs) {
     const old = byId.get(job.id);
-    if (!old || job.updatedAt > old.updatedAt) byId.set(job.id, job);
+    if (!old || Date.parse(job.updatedAt) > Date.parse(old.updatedAt))
+      byId.set(job.id, job);
   }
   return [...byId.values()];
 }
@@ -51,7 +52,8 @@ function indexHistory(activities: ApplicationActivity[]) {
   for (const group of indexed.values())
     group.sort(
       (a, b) =>
-        a.timestamp.localeCompare(b.timestamp) || a.id.localeCompare(b.id),
+        Date.parse(a.timestamp) - Date.parse(b.timestamp) ||
+        a.id.localeCompare(b.id),
     );
   return indexed;
 }
@@ -115,7 +117,11 @@ function fact(
     if (event.newStatus) {
       const dated =
         (event.type === "status" && event.source !== "undo") ||
-        (event.type === "created" && event.newStatus === "Applied");
+        (event.type === "created" &&
+          event.newStatus === "Applied" &&
+          event.source !== "csv" &&
+          event.source !== "migration" &&
+          event.source !== "undo");
       evidence.push({
         status: event.newStatus,
         day: dated ? event.timestamp.slice(0, 10) : undefined,
@@ -249,11 +255,36 @@ export function groupOutcomes(facts: ApplicationFact[], category: Category) {
     .sort((a, b) => b.vacancies - a.vacancies || a.name.localeCompare(b.name));
 }
 export function submissionsOverTime(facts: ApplicationFact[]) {
+  const dates = facts
+    .flatMap((f) => (f.submitted && f.submissionDate ? [f.submissionDate] : []))
+    .sort();
+  if (!dates.length) return [];
+  const first = dates[0]!.slice(0, 7),
+    last = dates[dates.length - 1]!.slice(0, 7);
+  const ordinal = (m: string) =>
+    Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1;
+  const monthly = ordinal(last) - ordinal(first) <= 120;
   const counts = new Map<string, number>();
-  for (const f of facts) {
-    if (f.submitted && f.submissionDate) {
-      const month = f.submissionDate.slice(0, 7);
-      counts.set(month, (counts.get(month) ?? 0) + 1);
+  for (const date of dates) {
+    const period = date.slice(0, monthly ? 7 : 4);
+    counts.set(period, (counts.get(period) ?? 0) + 1);
+  }
+  if (monthly) {
+    for (let i = ordinal(first); i <= ordinal(last); i++) {
+      const month =
+        String(Math.floor(i / 12)).padStart(4, "0") +
+        "-" +
+        String((i % 12) + 1).padStart(2, "0");
+      if (!counts.has(month)) counts.set(month, 0);
+    }
+  } else {
+    for (
+      let year = Number(first.slice(0, 4));
+      year <= Number(last.slice(0, 4));
+      year++
+    ) {
+      const period = String(year).padStart(4, "0");
+      if (!counts.has(period)) counts.set(period, 0);
     }
   }
   return [...counts]
@@ -304,6 +335,18 @@ type SalaryRange = {
   period?: string;
   min?: number;
   max?: number;
+  comparable: boolean;
+};
+const currencies = new Set(
+  typeof Intl.supportedValuesOf === "function"
+    ? Intl.supportedValuesOf("currency")
+    : ["GBP", "USD", "EUR", "CAD", "AUD", "CHF", "JPY", "INR", "CNY", "NZD"],
+);
+const normalizeCurrency = (value?: string) => {
+  const code = value?.trim().toUpperCase();
+  return code && currencies.has(code) && !["XXX", "XTS"].includes(code)
+    ? code
+    : undefined;
 };
 const normalizePeriod = (value?: string) => {
   const k = value?.trim().toLowerCase();
@@ -325,7 +368,7 @@ const normalizePeriod = (value?: string) => {
   if (k && ["hourly", "hour", "per hour", "hr"].includes(k)) return "hour";
   if (k && ["weekly", "week", "per week"].includes(k)) return "week";
   if (k && ["monthly", "month", "per month"].includes(k)) return "month";
-  return k;
+  return undefined;
 };
 function histogram(values: number[]) {
   if (!values.length) return [];
@@ -349,14 +392,16 @@ export function salaryAnalysis(jobs: JobApplication[]) {
       id: j.id,
       company: j.company,
       role: j.role,
-      currency: j.currency?.trim().toUpperCase(),
-      period: normalizePeriod(j.salaryPeriod),
+      currency: normalizeCurrency(j.currency) ?? j.currency,
+      period: normalizePeriod(j.salaryPeriod) ?? j.salaryPeriod,
+      comparable:
+        !!normalizeCurrency(j.currency) && !!normalizePeriod(j.salaryPeriod),
       min: j.salaryMin,
       max: j.salaryMax,
     }));
   const grouped = new Map<string, SalaryRange[]>();
   for (const r of ranges) {
-    if (!r.currency || !r.period) continue;
+    if (!r.comparable) continue;
     const key = r.currency + " / " + r.period;
     const list = grouped.get(key) ?? [];
     list.push(r);
@@ -388,7 +433,7 @@ export function salaryAnalysis(jobs: JobApplication[]) {
     ranges,
     groups,
     unknown: jobs.length - ranges.length,
-    unclassified: ranges.filter((r) => !r.currency || !r.period).length,
+    unclassified: ranges.filter((r) => !r.comparable).length,
   };
 }
 export function buildReport(facts: ApplicationFact[]) {

@@ -6,6 +6,11 @@ const aliases: Record<string, string[]> = {
   TypeScript: ["TS"],
   PostgreSQL: ["Postgres"],
   AWS: ["Amazon Web Services"],
+  "AWS Lambda": ["Amazon Lambda"],
+  "Amazon S3": ["AWS S3", "S3"],
+  "Amazon EC2": ["AWS EC2", "EC2"],
+  "Azure DevOps": [],
+  "Azure Functions": [],
   Azure: ["Microsoft Azure"],
   GCP: ["Google Cloud Platform", "Google Cloud"],
   "React Native": [],
@@ -21,7 +26,8 @@ const aliases: Record<string, string[]> = {
   "C++": [],
   "C#": [],
   ".NET": ["dotnet"],
-  "ASP.NET": ["ASP.NET Core"],
+  "ASP.NET": [],
+  "ASP.NET Core": [],
   Go: ["Golang"],
   Rust: [],
   Kotlin: [],
@@ -31,6 +37,7 @@ const aliases: Record<string, string[]> = {
   Scala: [],
   R: [],
   SQL: [],
+  "SQL Server": ["Microsoft SQL Server", "MSSQL"],
   MySQL: [],
   SQLite: [],
   MongoDB: [],
@@ -53,7 +60,8 @@ const aliases: Record<string, string[]> = {
   HTML: ["HTML5"],
   CSS: ["CSS3"],
   Tailwind: ["Tailwind CSS"],
-  Sass: ["SCSS"],
+  Sass: [],
+  SCSS: [],
   Figma: [],
   "Design systems": [],
   Accessibility: ["WCAG"],
@@ -174,12 +182,7 @@ function recognized(values: string[]) {
   );
 }
 function explicit(values: string[]) {
-  return normalizeSkills(
-    values.flatMap((v) => {
-      const known = findSkills(v);
-      return known.length ? known : [v];
-    }),
-  );
+  return normalizeSkills(values.flatMap((v) => v.split(/[,;\n]/)));
 }
 export function extractJobSkills(job: JobApplication) {
   const description = job.description ?? "";
@@ -250,14 +253,29 @@ export type SkillRow = {
   total: number;
   profile: "Confirmed" | "Unconfirmed" | "Missing";
 };
-export function analyzeSkills(jobs: JobApplication[], profile: SkillProfile) {
+export function buildSkillIndex(jobs: JobApplication[]) {
+  const unique = new Map<string, JobApplication>();
+  for (const job of jobs) {
+    const old = unique.get(job.id);
+    if (!old || Date.parse(job.updatedAt) > Date.parse(old.updatedAt))
+      unique.set(job.id, job);
+  }
+  return new Map([...unique].map(([id, job]) => [id, extractJobSkills(job)]));
+}
+export function analyzeSkills(
+  jobs: JobApplication[],
+  profile: SkillProfile,
+  index?: ReturnType<typeof buildSkillIndex>,
+) {
   const map = new Map<string, SkillRow>(),
     confirmed = new Set(profile.confirmed.map((s) => key(normalizeSkill(s)))),
     unconfirmed = new Set(
       profile.unconfirmed.map((s) => key(normalizeSkill(s))),
     );
-  for (const job of jobs) {
-    const skills = extractJobSkills(job);
+  const skillIndex = index ?? buildSkillIndex(jobs);
+  for (const id of new Set(jobs.map((job) => job.id))) {
+    const skills = skillIndex.get(id);
+    if (!skills) continue;
     const all = new Map<string, string>();
     for (const skill of [
       ...skills.required,

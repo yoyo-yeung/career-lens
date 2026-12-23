@@ -130,7 +130,8 @@ export function reportCsv(
       );
   }
   for (const range of report.salary.ranges) {
-    const group = range.currency + " / " + range.period;
+    const group =
+      (range.currency ?? "Unknown") + " / " + (range.period ?? "Unknown");
     add(
       "salary range",
       range.id + " · " + range.company + " · " + range.role,

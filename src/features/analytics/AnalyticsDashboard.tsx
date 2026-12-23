@@ -28,6 +28,7 @@ import {
   findSkills,
   normalizeSkills,
   analyzeSkills,
+  buildSkillIndex,
   type SkillProfile,
   type SkillRow,
 } from "../../domain/skills";
@@ -206,7 +207,7 @@ function MetricCards({ m }: { m: ReturnType<typeof metrics> }) {
     {
       label: "Pending applications",
       value: num(m.pending),
-      detail: "Current status unresolved",
+      detail: m.pending + " / " + m.submitted + " submitted · unresolved",
       icon: CalendarClock,
     },
     {
@@ -251,7 +252,8 @@ function MetricCards({ m }: { m: ReturnType<typeof metrics> }) {
     {
       label: "Follow-ups due",
       value: num(m.followUps),
-      detail: "Due today or overdue",
+      detail:
+        m.followUps + " / " + m.vacancies + " vacancies · due today or overdue",
       icon: CalendarClock,
     },
   ];
@@ -292,19 +294,19 @@ function Performance({ report }: { report: Report }) {
         <article className="analytics-card">
           <h2>Applications submitted over time</h2>
           <p>
-            Monthly counts from dated submissions · {m.submitted - m.undated}{" "}
-            dated
+            Calendar period counts from dated submissions ·{" "}
+            {m.submitted - m.undated} dated
           </p>
           <Chart
-            label="Monthly submissions"
+            label="Submissions over time"
             rows={report.months.map((r) => ({ name: r.month, count: r.count }))}
             series={[{ key: "count", name: "Submitted" }]}
           />
           <details>
             <summary>View data table</summary>
             <DataTable
-              caption="Monthly submissions"
-              headers={["Month", "Submitted"]}
+              caption="Submissions over time"
+              headers={["Period", "Submitted"]}
               rows={report.months.map((r) => [r.month, r.count])}
             />
           </details>
@@ -665,6 +667,10 @@ function ProfileEditor({
         .filter(Boolean),
     );
   function scan(text: string) {
+    if (text.length > 250000) {
+      setError("CV text is too long. Paste a relevant excerpt.");
+      return;
+    }
     const found = findSkills(text);
     const next = cleanProfile({
       confirmed: confirmedList(),
@@ -737,6 +743,7 @@ function ProfileEditor({
             accept=".txt,text/plain"
             onChange={(e) => {
               const file = e.target.files?.[0];
+              e.target.value = "";
               if (!file) return;
               if (file.size > 250000) {
                 setError("CV text exceeds 250 KB. Paste a relevant excerpt.");
@@ -810,6 +817,14 @@ function Skills({
   const [show, setShow] = useState<"all" | "required" | "gap" | "confirmed">(
     "all",
   );
+  const requested = rows.filter((r) => r.required > 0 || r.desirable > 0);
+  const confirmedCount = requested.filter(
+    (r) => r.profile === "Confirmed",
+  ).length;
+  const unconfirmedCount = requested.filter(
+    (r) => r.profile === "Unconfirmed",
+  ).length;
+  const missingCount = requested.filter((r) => r.profile === "Missing").length;
   const visible = rows.filter(
     (r) =>
       show === "all" ||
@@ -883,6 +898,24 @@ function Skills({
             </select>
           </label>
         </div>
+        <div className="salary-stats">
+          <div>
+            <small>Confirmed requested skills</small>
+            <strong>{confirmedCount}</strong>
+          </div>
+          <div>
+            <small>Unconfirmed requested skills</small>
+            <strong>{unconfirmedCount}</strong>
+          </div>
+          <div>
+            <small>Missing requested skills</small>
+            <strong>{missingCount}</strong>
+          </div>
+          <div>
+            <small>Distinct requested skills</small>
+            <strong>{requested.length}</strong>
+          </div>
+        </div>
         <DataTable
           caption="Filtered skill requirements"
           headers={[
@@ -923,9 +956,13 @@ export function AnalyticsDashboard({ data, today, demo, commit }: Props) {
   );
   const report = useMemo(() => buildReport(selectedFacts), [selectedFacts]);
   const profile = data.portable?.skillProfile ?? emptyProfile;
+  const skillIndex = useMemo(
+    () => buildSkillIndex(facts.map((f) => f.job)),
+    [facts],
+  );
   const skillRows = useMemo(
-    () => analyzeSkills(report.jobs, profile),
-    [report.jobs, profile],
+    () => analyzeSkills(report.jobs, profile, skillIndex),
+    [report.jobs, profile, skillIndex],
   );
   const options = useMemo(
     () =>

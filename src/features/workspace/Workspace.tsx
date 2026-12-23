@@ -375,6 +375,12 @@ export function Workspace({ demo }: { demo: boolean }) {
         </div>
         {analytics ? (
           <>
+            <button
+              className="mobile extract-trigger"
+              onClick={() => showDue(false)}
+            >
+              Back to applications
+            </button>
             {data ? (
               <Suspense fallback={<p role="status">Opening analytics…</p>}>
                 <AnalyticsDashboard

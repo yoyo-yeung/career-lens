@@ -25,6 +25,10 @@ Open **Extract job advertisement** to paste an ad, import JobPosting JSON-LD or 
 
 Build the Chrome/Edge Manifest V3 extension with `npm run build:extension`, then load `extension/dist/` as an unpacked extension. Capture the active posting, preview it, and transfer a validated JSON file or copied capture to the app. See [browser extension instructions](docs/browser-extension.md).
 
+## Application analytics and skills
+
+Choose **View analytics** for history-based performance metrics, salary and location distributions, and required/desirable skill analysis. Filter by date and category, maintain a self-declared skill profile or scan CV text locally for unconfirmed keywords, and export the filtered report as CSV. See [analytics methodology](docs/analytics-methodology.md) for metric definitions, denominators and limitations.
+
 ## Optional email integrations
 
 Open **Email updates** to paste recruitment email text, use fictional demo messages or connect a configured Gmail/Outlook test mailbox. All classification and matching runs locally, and updates require review. See [email integration setup](docs/email-integration.md) and [privacy policy](public/privacy.html).

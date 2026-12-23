@@ -77,7 +77,7 @@ const samplePaths: Record<Status, Status[]> = {
 const sampleTimestamp = (date: string, step: number) =>
   new Date(Date.parse(date + "T12:00:00.000Z") + step * 3 * day).toISOString();
 export const demoJobs = records.slice(0, 22).map((row, i) => {
-  const status = statuses[i % statuses.length];
+  const status = statuses[i % statuses.length]!;
   const timestamp = row.applied + "T12:00:00.000Z";
   return jobApplicationSchema.parse({
     ...row,

@@ -21,7 +21,8 @@
 - [x] Extract candidate fields from pasted job advertisements with evidence and user review
 - [x] Optional Chrome/Edge extension with on-demand capture and validated transfer
 - [x] Suggest recruitment updates from pasted emails using deterministic matching
-- [ ] Calculate response times and stage conversions from recorded events
+- [x] History-based response times, stage conversions, salary and location analytics
+- [x] Local skill profile, required/desirable analysis and filtered CSV reporting
 
 ## 4. Optional providers
 

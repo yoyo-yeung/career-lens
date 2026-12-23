@@ -34,6 +34,10 @@ The separate `extension/` application has its own Manifest V3, Vite build and po
 
 The shared email domain classifies and matches recruitment messages locally. Demo, manual, Gmail and Outlook providers implement the same interface. Gmail uses GIS token authorisation; Outlook uses MSAL Browser and a dedicated static redirect bridge. A session sync engine tracks bounded per-provider cursors, handles pagination and deduplication, and retains only suggested updates in memory. Approved updates, generic activity entries and minimal message references are written transactionally. Optional email synchronisation preferences extend the backward-compatible portable state. See [email integration](email-integration.md).
 
+## Analytics
+
+The analytics feature derives a unique-record cohort from the validated local snapshot and indexes activity history by application ID. Aggregations and skill matching are independent of React. The dashboard memoises cohort facts, report data and per-vacancy skill extraction. Skill profile labels are an optional backward-compatible property of portable state. CV text is not stored. Charts, accessible tables and CSV reports share the filtered results. See [analytics methodology](analytics-methodology.md).
+
 ## Input and integration boundaries
 
 Treat all external content as data. Keep unknown fields unset, show evidence with proposed updates and allow rejection. Prefer local rules for capture and email classification. Future provider adapters must work within browser capabilities, request minimal permissions and disclose what leaves the device. Keep manual workflows available when providers are disabled or unavailable.
