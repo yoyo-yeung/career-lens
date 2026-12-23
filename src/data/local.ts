@@ -9,6 +9,7 @@ import {
   type Changes,
   type Application,
   type JobApplication,
+  type ApplicationActivity,
 } from "../domain/application";
 import { activity } from "../domain/service";
 
@@ -23,7 +24,11 @@ function upgradeJob(old: Application) {
 }
 export class IndexedDBApplicationRepository implements ApplicationRepository {
   private db: Dexie;
-  constructor(name = "careerlens:applications", seed: JobApplication[] = []) {
+  constructor(
+    name = "careerlens:applications",
+    seed: JobApplication[] = [],
+    seedActivities: ApplicationActivity[] = [],
+  ) {
     const db = (this.db = new Dexie(name));
     db.version(1).stores({ applications: "id, applied" });
     db.version(2)
@@ -54,9 +59,11 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
         await tx
           .table("activities")
           .bulkAdd(
-            jobs.map((j) =>
-              activity(j, "created", "Sample application", "demo"),
-            ),
+            seedActivities.length
+              ? applicationActivitySchema.array().parse(seedActivities)
+              : jobs.map((j) =>
+                  activity(j, "created", "Sample application", "demo"),
+                ),
           );
       });
   }

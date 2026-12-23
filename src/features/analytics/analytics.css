@@ -1,0 +1,285 @@
+.workspace .analytics {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  padding-top: 24px;
+}
+.workspace .analytics h1 {
+  margin: 0;
+}
+.workspace .analytics-title {
+  align-items: flex-end;
+}
+.workspace .analytics-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.workspace .analytics-header h2,
+.workspace .analytics h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.workspace .analytics-eyebrow {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  font-weight: 650;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+.workspace .analytics-title p {
+  margin: 3px 0 0;
+}
+.workspace .analytics-card {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  box-shadow: 0 2px 4px #16285406;
+}
+.workspace .analytics article {
+  cursor: default;
+  margin: 0;
+}
+.workspace .analytics article:hover {
+  border-color: var(--line);
+}
+.workspace .analytics-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+}
+.workspace .filter-count {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--soft);
+  font-size: 13px;
+}
+.workspace .filter-count button {
+  color: var(--accent);
+}
+.workspace .analytics-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  width: fit-content;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 5px;
+}
+.workspace .analytics-tabs button {
+  height: auto;
+  min-height: 38px;
+  color: var(--soft);
+  padding: 6px 12px;
+  border: 0;
+}
+.workspace .analytics-tabs button[aria-pressed="true"] {
+  background: var(--wash);
+  color: var(--accent);
+}
+.workspace .analytics-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(172px, 1fr));
+  gap: 12px;
+}
+.workspace .metric-box {
+  gap: 8px;
+  padding: 15px;
+}
+.workspace .metric-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.workspace .metric-label h3 {
+  font-size: 13px;
+  line-height: 1.25;
+  margin: 0;
+  color: var(--soft);
+  font-weight: 550;
+}
+.workspace .metric-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  background: var(--wash);
+  color: var(--accent);
+  border-radius: 9px;
+}
+.workspace .metric-box strong,
+.workspace .salary-stats strong {
+  font-size: 29px;
+  color: var(--ink);
+  letter-spacing: -1px;
+}
+.workspace .metric-box small {
+  font-size: 11.5px;
+}
+.workspace .analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.workspace .analytics-chart {
+  min-width: 0;
+  width: 100%;
+  font-size: 12px;
+}
+.workspace .analytics-chart .recharts-text {
+  fill: var(--soft);
+}
+.workspace .analytics-chart .recharts-tooltip-wrapper {
+  z-index: 3;
+}
+.workspace .analytics-table {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-top: 6px;
+}
+.workspace .analytics-table table {
+  font-size: 12px;
+  min-width: 100%;
+}
+.workspace .analytics-table caption {
+  text-align: left;
+  font-weight: 600;
+  padding: 10px 12px;
+  background: var(--base);
+  color: var(--soft);
+}
+.workspace .analytics-table th,
+.workspace .analytics-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+.workspace .analytics-table tbody th {
+  background: var(--paper);
+  font-weight: 550;
+  color: var(--ink);
+}
+.workspace .analytics-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.workspace .analytics details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+  padding: 4px 0;
+}
+.workspace .analytics-empty {
+  color: var(--soft);
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+}
+.workspace .analytics .methodology dl {
+  display: grid;
+  gap: 5px;
+}
+.workspace .analytics .methodology dt {
+  font-weight: 650;
+  margin-top: 8px;
+}
+.workspace .analytics .methodology dd {
+  margin: 0;
+  color: var(--soft);
+}
+.workspace .salary-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+.workspace .salary-stats div {
+  background: var(--base);
+  padding: 12px;
+  border-radius: 10px;
+}
+.workspace .salary-stats strong {
+  font-size: 22px;
+  margin-top: 5px;
+}
+.workspace .analytics .skill-candidates {
+  display: grid;
+  gap: 6px;
+}
+.workspace .skill-candidates div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: var(--base);
+  border-radius: 6px;
+  padding: 5px 9px;
+  flex-wrap: wrap;
+}
+.workspace .skill-candidates span {
+  margin-right: auto;
+}
+.workspace .skill-candidates button {
+  color: var(--accent);
+}
+@media (max-width: 1050px) {
+  .workspace .analytics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 480px) {
+  .workspace .analytics {
+    gap: 12px;
+    padding-top: 16px;
+  }
+  .workspace .analytics-card {
+    padding: 12px;
+  }
+  .workspace .analytics-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .workspace .metric-box {
+    padding: 10px;
+  }
+  .workspace .metric-label {
+    gap: 5px;
+  }
+  .workspace .metric-icon {
+    width: 25px;
+    height: 25px;
+  }
+  .workspace .metric-label h3 {
+    font-size: 12px;
+  }
+  .workspace .metric-box strong {
+    font-size: 25px;
+  }
+  .workspace .analytics-tabs button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .workspace .analytics-tabs {
+    width: 100%;
+  }
+  .workspace .analytics-title button {
+    width: 100%;
+  }
+}

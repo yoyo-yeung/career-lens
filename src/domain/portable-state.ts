@@ -1,3 +1,4 @@
+import { skillProfileSchema } from "./skills";
 import { z } from "zod";
 export const preferencesSchema = z
   .object({ dark: z.boolean(), table: z.boolean() })
@@ -29,6 +30,7 @@ export const portableStateSchema = z
   .object({
     preferences: preferencesSchema.optional(),
     emailPreferences: emailPreferencesSchema.optional(),
+    skillProfile: skillProfileSchema.optional(),
     emailMatches: z.array(emailMatchSchema),
   })
   .strict();

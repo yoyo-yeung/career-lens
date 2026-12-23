@@ -101,5 +101,10 @@ function subscribe(listener: () => void) {
 export function App() {
   const hash = useSyncExternalStore(subscribe, () => window.location.hash);
   if (hash === "#sample") return <SampleDashboard />;
-  return <Workspace key={hash} demo={hash === "#demo"} />;
+  return (
+    <Workspace
+      key={hash}
+      demo={hash === "#demo" || hash === "#demo-analytics"}
+    />
+  );
 }

@@ -129,6 +129,9 @@ export function planRestore(
       emailPreferences:
         backup.portable.emailPreferences ??
         (mode === "merge" ? current.portable?.emailPreferences : undefined),
+      skillProfile:
+        backup.portable.skillProfile ??
+        (mode === "merge" ? current.portable?.skillProfile : undefined),
       emailMatches,
     },
   };
