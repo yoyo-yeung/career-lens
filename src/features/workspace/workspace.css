@@ -579,3 +579,82 @@
 .workspace .port-body .primary {
   justify-self: start;
 }
+.workspace .extraction-dialog {
+  width: min(760px, 100%);
+  height: 100dvh;
+}
+.workspace .extract-body {
+  display: grid;
+  gap: 16px;
+  padding: 22px;
+}
+.workspace .extract-trigger {
+  margin: -8px 0 16px;
+  color: var(--accent);
+  border: 1px solid var(--line);
+  padding: 8px 13px;
+  background: var(--paper);
+}
+.workspace .extract-body .primary {
+  justify-self: start;
+}
+.workspace .url-row,
+.workspace .extract-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.workspace .url-row input {
+  flex: 1;
+  min-width: 180px;
+}
+.workspace .extract-summary {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+}
+.workspace .extract-summary dl div {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) 2fr;
+  gap: 8px;
+  padding: 5px;
+  border-bottom: 1px solid var(--line);
+}
+.workspace .extract-summary dd {
+  overflow-wrap: anywhere;
+}
+.workspace .extract-body details summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.workspace .extract-body details label,
+.workspace .extract-body details p {
+  margin: 10px 0;
+}
+.workspace .extract-body .payload {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 220px;
+  overflow: auto;
+  font-size: 12px;
+}
+.workspace .extract-body .consent {
+  display: flex;
+  gap: 8px;
+  align-items: start;
+}
+.workspace .field-evidence {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+  margin-top: 5px;
+  font-size: 11px;
+}
+.workspace .field-evidence .uncertain {
+  color: var(--red);
+  font-weight: 600;
+}

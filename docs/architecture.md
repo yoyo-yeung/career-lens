@@ -2,7 +2,7 @@
 
 ## Current runtime
 
-Vite builds static HTML, JavaScript and Tailwind CSS for the configurable Pages path. Hash navigation selects personal records, editable demo (#demo), or the fixed sample dashboard (#sample). The runtime makes no service calls.
+Vite builds static HTML, JavaScript and Tailwind CSS for the configurable Pages path. Hash navigation selects personal records, editable demo (#demo), or the fixed sample dashboard (#sample). Local workflows require no service calls. Direct advertisement retrieval and OpenRouter requests are optional user-initiated operations.
 
 - `src/app` selects the view. The original sample dashboard uses Recharts and Fuse.js.
 - `src/features/workspace` presents the board, table, filters, reminders and native dialog. Zustand shares layout state. The query module provides deterministic search, inclusive date filtering and sorting. Reminders use the local calendar.
@@ -21,6 +21,10 @@ All statuses support arbitrary transitions. Undo writes a compensating status tr
 ## Portability
 
 The portability feature uses Papa Parse for CSV and Zod for full JSON validation. Preview decisions are applied through the repository transaction after checking the snapshot is unchanged. Versioned JSON restores application IDs, history, preferences and minimal email-match records. See [data portability](data-portability.md) for the file schemas and restore semantics.
+
+## Advertisement extraction
+
+The extraction feature runs structured metadata parsing, deterministic text rules and optional OpenRouter assistance in sequence. Candidates are validated and displayed in the existing application form with field-level provenance. Reviewed values are saved through ApplicationService. The optional provenance property is backward compatible with existing records and is included in JSON backups and CSV. See [job extraction](job-extraction.md) for details.
 
 ## Input and integration boundaries
 

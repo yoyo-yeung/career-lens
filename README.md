@@ -17,6 +17,10 @@ Personal records live in IndexedDB for this browser profile and origin and survi
 
 **Try demo data** opens a separate editable fictional board. **Sample dashboard** displays the fixed analytics example.
 
+## Extract a job advertisement
+
+Open **Extract job advertisement** to paste an ad, import JobPosting JSON-LD or attempt direct URL retrieval. Local extraction needs no API key. Optional OpenRouter assistance requires explicit consent and a user-supplied key, and offers verified free models. Review and correct extracted fields before saving. See [extraction methods and limitations](docs/job-extraction.md).
+
 ## Import, export and backup
 
 - Export all, selected or filtered applications, download a blank CSV template or export activity history. Sensitive CSV columns can be excluded.

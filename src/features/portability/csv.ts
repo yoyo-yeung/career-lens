@@ -1,3 +1,4 @@
+import { provenanceSchema, extractionFields } from "../../domain/extraction";
 import Papa from "papaparse";
 import { z } from "zod";
 import {
@@ -38,6 +39,7 @@ export const fields = [
   "followUp",
   "createdAt",
   "updatedAt",
+  "provenance",
 ] as const satisfies readonly (keyof JobApplication)[];
 export type Field = (typeof fields)[number];
 export const sensitive: Field[] = [
@@ -51,6 +53,7 @@ export const sensitive: Field[] = [
   "tags",
   "requiredSkills",
   "desirableSkills",
+  "provenance",
 ];
 const marker = "careerlens_csv_version";
 const dangerous = /^(?:\s*[=+\-@]|[\t\r\n]|')/;
@@ -59,11 +62,16 @@ const unescape = (s: string) =>
   s.startsWith("'") && dangerous.test(s.slice(1)) ? s.slice(1) : s;
 function cell(value: unknown) {
   return escape(
-    Array.isArray(value) ? JSON.stringify(value) : String(value ?? ""),
+    value && typeof value === "object"
+      ? JSON.stringify(value)
+      : String(value ?? ""),
   );
 }
 export function exportCsv(jobs: JobApplication[], excluded: Field[] = []) {
-  const columns = fields.filter((f) => !excluded.includes(f));
+  const columns = fields.filter(
+    (f) =>
+      !excluded.includes(f) && !(f === "provenance" && excluded.length > 0),
+  );
   return (
     "\uFEFF" +
     Papa.unparse({
@@ -208,7 +216,9 @@ export function previewCsv(
       value = value.trim();
       if (!value) continue;
       try {
-        if (["salaryMin", "salaryMax", "expectedSalary"].includes(f))
+        if (f === "provenance")
+          patch[f] = provenanceSchema.parse(JSON.parse(value));
+        else if (["salaryMin", "salaryMax", "expectedSalary"].includes(f))
           patch[f] = salary(value);
         else if (["applied", "deadline", "followUp"].includes(f))
           patch[f] = date(value, order);
@@ -373,6 +383,20 @@ export function evaluateImport(
             Math.max(Date.now(), Date.parse(old.updatedAt) + 1),
           ).toISOString(),
         });
+        if (old.provenance && !row.patch.provenance) {
+          for (const field of extractionFields) {
+            const evidence = old.provenance[field];
+            if (
+              evidence &&
+              JSON.stringify(old[field]) !== JSON.stringify(job[field])
+            ) {
+              job.provenance = {
+                ...job.provenance,
+                [field]: { ...evidence, reviewed: true, modified: true },
+              };
+            }
+          }
+        }
         const statusChanged = old.status !== job.status;
         append.push(
           activity(

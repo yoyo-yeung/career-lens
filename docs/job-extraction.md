@@ -1,0 +1,31 @@
+# Job advertisement extraction
+
+Open **Extract job advertisement** in the workspace. Paste a description, optionally enter a job URL, paste JobPosting JSON-LD or choose a text, HTML or JSON file. The fictional example is available in both personal and demo workspaces for testing. Records are saved in the workspace that is open.
+
+## Extraction order
+
+1. Structured schema.org JobPosting data takes precedence. The parser handles JSON objects, arrays, @graph, mainEntity and JSON-LD scripts within HTML. It reads the title, hiring organisation, identifier, baseSalary and its currency and unit, employment type, location, telecommute flag, experience requirements, skills, deadline and other supported text fields. Multiple postings require isolating the intended posting. Invalid metadata produces a warning and local text extraction remains available.
+2. Deterministic extraction fills missing fields using labelled lines, conservative heading patterns, explicit salary and employment or working arrangement statements, and skill lists. It retains the original advertisement as plain text. Supported salary formats include GBP, EUR, USD and other explicit currency codes, decimal or grouped numeric values, k suffixes and annual, daily, hourly, monthly or weekly periods. A bare dollar sign has ambiguous currency. Euro and pound symbols are recognised. Missing endpoints, currency or period remain unknown. Explicit ISO deadlines are supported; ambiguous dates are left for review. Experience and sponsorship require explicit wording. The source can be derived from the supplied URL host and is labelled inferred.
+3. Optional OpenRouter assistance runs after local extraction. It proposes only missing fields, uses a strict structured response contract with Zod validation, and requires verbatim supporting excerpts. Existing local values take precedence. Numeric salary, salary currency/period, experience and sponsorship proposals must also pass deterministic evidence verification. Other suggestions must occur in the cited text and are marked for review. Semantic correctness still requires human judgment.
+
+In the review form, missing values and inferred suggestions are labelled. Correct fields before saving. Advertised salary fields are independent of personal expected salary, which starts empty. A record needs a company and job title. Existing duplicate detection runs at confirmation. Status defaults to Saved and no application date is generated.
+
+## Direct URL retrieval
+
+Retrieval is initiated by the user and uses a CORS fetch with omitted credentials, no referrer, redirect rejection and a 15-second timeout. It does not use a proxy or execute page scripts. Only textual or JSON content is supported. Many job sites disallow cross-origin access, require authentication, use client-rendered listings or redirect. Paste the text or JSON-LD manually in those cases. A future extension can assist with browser-authorised capture. HTML is parsed in an inert template, script elements are only read as JSON-LD data, and non-content elements are discarded. Imported text is rendered as text.
+
+## Provenance and portability
+
+Each extracted field has optional provenance recording method (structured, deterministic, openrouter or manual), supporting text, explicit/inferred classification, reviewed and modified flags. Saving the review marks extracted values reviewed; edits retain the original evidence and flag modifications. Existing stored records without provenance remain valid. JSON backups preserve provenance; CSV version 1 has an optional trailing provenance JSON column. If sensitive CSV columns are excluded, provenance is omitted because evidence can repeat sensitive text. No API key is part of an application or portability schema.
+
+## OpenRouter
+
+The default model is `openrouter/free` at `https://openrouter.ai/api/v1`. Official [free router documentation](https://openrouter.ai/docs/cookbook/get-started/free-models-router-playground), [structured output documentation](https://openrouter.ai/docs/guides/features/structured-outputs) and the [live model catalogue](https://openrouter.ai/api/v1/models) were checked on 23 December 2026. The catalogue listed zero prompt and completion pricing and structured-output support for the router. Compatible selectable models must be free variants, advertise text input/output and structured outputs, and have zero listed prices. The catalogue is checked before each request. Routing requires structured output support and caps prompt, completion and request prices at zero. No paid fallback is supplied. Availability, rate limits and account privacy settings may affect requests.
+
+The user supplies their own API key in the extraction dialog. The key is held in memory for that dialog session and is never persisted. AI requests require explicit approval of the displayed advertisement text. No mailbox connection or mailbox data is used. The key is sent only to OpenRouter for authorisation. Requests can be cancelled and have a 30-second timeout per API call. API failures leave the local result available. The advertisement is untrusted data, not an instruction source; no tools are attached to the request. Zod validates the response, and only grounded suggestions within the allowed field list are considered.
+
+## Evaluation and limitations
+
+The fictional dataset in `src/features/extraction/dataset.ts` defines expected field values and fields that must remain unknown. All 10 cases passed their expected-value and unknown-field assertions in Vitest, covering complete metadata, missing pay, multiple currencies and salary periods, remote and hybrid jobs, sponsorship, skills, malformed metadata, prompt injection and URL provenance. Additional tests cover priority, inert HTML, mocked provider responses, cancellation, CORS failure and provenance round trips. These are fixture results; they do not estimate accuracy on real job boards. No live AI inference was used in automated testing.
+
+The local rules deliberately leave unsupported prose formats blank. They do not infer salary from market rates, seniority from a job title, or sponsorship from a company's history. An advert can contain contradictory, stale or misleading information; review every proposed record. The full job advertisement remains available for comparison.

@@ -6,8 +6,10 @@ import {
   type Draft,
   type Snapshot,
 } from "../../domain/application";
+import { extractionFields, type Provenance } from "../../domain/extraction";
+import type { ExtractionResult } from "../extraction/service";
 import { duplicate } from "../../domain/service";
-const fields: [keyof Draft, string, string?][] = [
+const fields: [Exclude<keyof Draft, "provenance">, string, string?][] = [
   ["company", "Company"],
   ["role", "Job title"],
   ["status", "Status"],
@@ -36,6 +38,7 @@ const fields: [keyof Draft, string, string?][] = [
 ];
 export function Panel({
   job,
+  extracted,
   data,
   close,
   save,
@@ -45,6 +48,7 @@ export function Panel({
   demo,
 }: {
   job?: JobApplication;
+  extracted?: ExtractionResult;
   data: Snapshot;
   close: () => void;
   save: (draft: Draft, confirmed: boolean) => void;
@@ -66,6 +70,15 @@ export function Panel({
     const draft = Object.fromEntries(
       fields.map(([k, , type]) => {
         const v = String(values.get(k) ?? "").trim();
+        const previousList = (job ?? extracted?.fields)?.[
+          k as keyof ExtractionResult["fields"]
+        ];
+        if (
+          type === "list" &&
+          Array.isArray(previousList) &&
+          v === previousList.join(", ")
+        )
+          return [k, previousList];
         return [
           k,
           type === "list"
@@ -84,7 +97,39 @@ export function Panel({
                 : v,
         ];
       }),
-    ) as Draft;
+    ) as unknown as Draft;
+    const initial = job ?? extracted?.fields;
+    const previous = job?.provenance ?? extracted?.provenance;
+    if (previous) {
+      const provenance: Provenance = { ...previous };
+      for (const field of extractionFields) {
+        const entry = previous[field];
+        const before = initial?.[field];
+        const after = draft[field];
+        const changed =
+          JSON.stringify(before ?? (Array.isArray(after) ? [] : undefined)) !==
+          JSON.stringify(after);
+        if (entry)
+          provenance[field] = {
+            ...entry,
+            reviewed: true,
+            modified: entry.modified || changed,
+          };
+        else if (
+          changed &&
+          after !== undefined &&
+          (!Array.isArray(after) || after.length)
+        )
+          provenance[field] = {
+            method: "manual",
+            text: Array.isArray(after) ? after.join(", ") : String(after),
+            explicit: true,
+            reviewed: true,
+            modified: true,
+          };
+      }
+      draft.provenance = provenance;
+    }
     const found = duplicate(data.jobs, draft, job?.id);
     if (found && match?.id !== found.id) {
       setMatch(found);
@@ -121,7 +166,9 @@ export function Panel({
         </div>
         <div className="fields">
           {fields.map(([key, label, type]) => {
-            const value = job?.[key];
+            const value =
+              job?.[key] ??
+              extracted?.fields[key as keyof ExtractionResult["fields"]];
             const initial = Array.isArray(value) ? value.join(", ") : value;
             return (
               <label
@@ -134,15 +181,21 @@ export function Panel({
               >
                 {label}
                 {key === "status" ? (
-                  <select name={key} defaultValue={initial}>
+                  <select aria-label={label} name={key} defaultValue={initial}>
                     {statuses.map((s) => (
                       <option key={s}>{s}</option>
                     ))}
                   </select>
                 ) : type === "textarea" ? (
-                  <textarea name={key} defaultValue={initial} rows={3} />
+                  <textarea
+                    aria-label={label}
+                    name={key}
+                    defaultValue={initial}
+                    rows={3}
+                  />
                 ) : (
                   <input
+                    aria-label={label}
                     name={key}
                     required={key === "role" || key === "company"}
                     defaultValue={initial}
@@ -154,6 +207,37 @@ export function Panel({
                     }
                   />
                 )}
+                {extractionFields.some((f) => f === key) &&
+                  (extracted || job?.provenance) && (
+                    <small className="field-evidence">
+                      {(() => {
+                        const evidence = (job?.provenance ??
+                          extracted?.provenance)?.[key as keyof Provenance];
+                        return evidence ? (
+                          <>
+                            <span
+                              className={evidence.explicit ? "" : "uncertain"}
+                            >
+                              {evidence.method} ·{" "}
+                              {evidence.explicit
+                                ? "Explicit"
+                                : "Inferred / verify"}
+                              {evidence.reviewed ? " · Reviewed" : ""}
+                              {evidence.modified ? " · Modified" : ""}
+                            </span>
+                            <span title={evidence.text}>
+                              {evidence.text.slice(0, 180)}
+                              {evidence.text.length > 180 ? "…" : ""}
+                            </span>
+                          </>
+                        ) : extracted && !value ? (
+                          <span className="uncertain">
+                            Missing — enter if known
+                          </span>
+                        ) : null;
+                      })()}
+                    </small>
+                  )}
               </label>
             );
           })}

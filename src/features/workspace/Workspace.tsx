@@ -31,6 +31,7 @@ import { ApplicationService, type Undo } from "../../domain/service";
 
 import type { Changes } from "../../domain/application";
 import { Board, Table } from "./Views";
+import type { ExtractionResult } from "../extraction/service";
 import { Panel } from "./Panel";
 import {
   choices,
@@ -41,6 +42,11 @@ import {
 } from "./query";
 import "./workspace.css";
 
+const ExtractionDialog = lazy(() =>
+  import("../extraction/ExtractionDialog").then((module) => ({
+    default: module.ExtractionDialog,
+  })),
+);
 const Portability = lazy(() =>
   import("../portability/Portability").then((module) => ({
     default: module.Portability,
@@ -59,6 +65,8 @@ function message(err: unknown) {
   return "Local storage unavailable. Check browser permissions and free space, then reload.";
 }
 export function Workspace({ demo }: { demo: boolean }) {
+  const [extraction, setExtraction] = useState(false);
+  const [extracted, setExtracted] = useState<ExtractionResult>();
   const [portability, setPortability] = useState(false);
   const [data, setData] = useState<Snapshot>();
   const service = useRef<ApplicationService | null>(null);
@@ -115,6 +123,7 @@ export function Workspace({ demo }: { demo: boolean }) {
       const action = await operation(api);
       setUndo(() => action || undefined);
       setPanel(undefined);
+      setExtracted(undefined);
       setSelected([]);
       setData(await api.read());
     } catch (err) {
@@ -182,6 +191,7 @@ export function Workspace({ demo }: { demo: boolean }) {
   function open(j: JobApplication | "new") {
     if (!busy) {
       setError("");
+      setExtracted(undefined);
       setPanel(j);
     }
   }
@@ -331,6 +341,13 @@ export function Workspace({ demo }: { demo: boolean }) {
             Add application
           </button>
         </div>
+        <button
+          className="extract-trigger"
+          disabled={!data || busy}
+          onClick={() => setExtraction(true)}
+        >
+          Extract job advertisement
+        </button>
         {demo && (
           <div className="notice">
             Demo changes stay separate.{" "}
@@ -494,13 +511,29 @@ export function Workspace({ demo }: { demo: boolean }) {
           />
         </Suspense>
       )}
+      {extraction && data && (
+        <Suspense fallback={<p role="status">Opening extraction…</p>}>
+          <ExtractionDialog
+            demo={demo}
+            close={() => setExtraction(false)}
+            review={(result) => {
+              setExtraction(false);
+              setExtracted(result);
+              setPanel("new");
+              setError("");
+            }}
+          />
+        </Suspense>
+      )}
       {panel && data && (
         <Panel
+          extracted={extracted}
           job={panel === "new" ? undefined : panel}
           data={data}
           demo={demo}
           close={() => {
             setPanel(undefined);
+            setExtracted(undefined);
             setError("");
           }}
           save={save}

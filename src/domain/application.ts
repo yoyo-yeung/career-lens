@@ -1,3 +1,4 @@
+import { provenanceSchema } from "./extraction";
 import type { PortableState } from "./portable-state";
 import { z } from "zod";
 export const stages = ["Applied", "Interview", "Offer", "Rejected"] as const;
@@ -65,6 +66,7 @@ export const jobApplicationSchema = z
     followUp: date,
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
+    provenance: provenanceSchema.optional(),
   })
   .refine(
     (j) =>

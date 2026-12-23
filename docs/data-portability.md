@@ -6,26 +6,27 @@ Open **Import / export** in the workspace. All parsing, validation, previews and
 
 UTF-8 with a byte order mark, comma delimiter, CRLF row separators and a header row. Papa Parse quotes and escapes cells containing commas, quotes and line breaks. Column names are stable and case-sensitive in exports. They are written in the following order (optional exclusions omit columns while retaining the remaining order).
 
-| Columns                                                      | Representation                                                         |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| careerlens_csv_version                                       | Literal 1 in every exported data row                                   |
-| id, company, role, url, reference, description               | Text; company and role required                                        |
-| salaryMin, salaryMax, currency, salaryPeriod, expectedSalary | Non-negative decimal numbers for amounts; text for currency and period |
-| location, arrangement, employmentType, experienceLevel       | Text                                                                   |
-| requiredSkills, desirableSkills                              | JSON arrays of strings                                                 |
-| visaSponsorship, source                                      | Text                                                                   |
-| deadline, applied                                            | ISO calendar dates YYYY-MM-DD                                          |
-| status                                                       | One of the eleven application statuses                                 |
-| cvVersion, notes                                             | Text                                                                   |
-| tags                                                         | JSON array of strings                                                  |
-| followUp                                                     | ISO calendar date YYYY-MM-DD                                           |
-| createdAt, updatedAt                                         | ISO UTC timestamps                                                     |
+| Columns                                                      | Representation                                                                                 |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| careerlens_csv_version                                       | Literal 1 in every exported data row                                                           |
+| id, company, role, url, reference, description               | Text; company and role required                                                                |
+| salaryMin, salaryMax, currency, salaryPeriod, expectedSalary | Non-negative decimal numbers for amounts; text for currency and period                         |
+| location, arrangement, employmentType, experienceLevel       | Text                                                                                           |
+| requiredSkills, desirableSkills                              | JSON arrays of strings                                                                         |
+| visaSponsorship, source                                      | Text                                                                                           |
+| deadline, applied                                            | ISO calendar dates YYYY-MM-DD                                                                  |
+| status                                                       | One of the eleven application statuses                                                         |
+| cvVersion, notes                                             | Text                                                                                           |
+| tags                                                         | JSON array of strings                                                                          |
+| followUp                                                     | ISO calendar date YYYY-MM-DD                                                                   |
+| createdAt, updatedAt                                         | ISO UTC timestamps                                                                             |
+| provenance                                                   | Optional JSON object containing field-level extraction evidence; appended to version 1 exports |
 
 Missing optional values are empty cells. Empty arrays are represented as `[]`. No pay conversion, invented job dates or inferred status changes are applied. Text follows the domain schema's trimming rules. CSV carries application records; the separately exported history spreadsheet contains careerlens_csv_version, id, applicationId, type, previousStatus, newStatus, description, source, timestamp. Importing an application CSV creates import activity entries rather than replaying history. Use JSON to migrate history and preferences.
 
 ### Spreadsheet formula safety
 
-Before encoding each cell, a single apostrophe is added if its first non-whitespace character is =, +, -, or @, or if it starts with a tab, carriage return, newline or apostrophe. The original database value is untouched. CareerLens reverses exactly this escape when importing version-1 exports. External files without the version marker are interpreted literally. Keep the version marker when editing an export. A spreadsheet may itself rewrite cells or dates when saving; exact fidelity is guaranteed for unmodified CareerLens CSV files. Optional sensitive-column exclusions omit the chosen fields from exported application CSVs. When any exclusion is selected, the activity export also blanks descriptions. Complete JSON exports retain all supported application fields.
+Before encoding each cell, a single apostrophe is added if its first non-whitespace character is =, +, -, or @, or if it starts with a tab, carriage return, newline or apostrophe. The original database value is untouched. CareerLens reverses exactly this escape when importing version-1 exports. External files without the version marker are interpreted literally. Keep the version marker when editing an export. A spreadsheet may itself rewrite cells or dates when saving; exact fidelity is guaranteed for unmodified CareerLens CSV files. The provenance column is also omitted when any sensitive column is excluded, because evidence may repeat the underlying text. Optional sensitive-column exclusions omit the chosen fields from exported application CSVs. When any exclusion is selected, the activity export also blanks descriptions. Complete JSON exports retain all supported application fields.
 
 ## Import
 
