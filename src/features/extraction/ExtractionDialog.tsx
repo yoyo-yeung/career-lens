@@ -4,8 +4,9 @@ import {
   JobExtractionService,
   retrieveAdvertisement,
   type ExtractionResult,
-} from "./service";
+} from "../../domain/job-extraction";
 import { OpenRouterExtractionProvider, DEFAULT_MODEL } from "./openrouter";
+import { parseCapture, extractCapture } from "../../domain/capture";
 import { exampleAdvertisement } from "./examples";
 const service = new JobExtractionService();
 type Props = {
@@ -16,6 +17,8 @@ type Props = {
 export function ExtractionDialog({ demo, close, review }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const controller = useRef<AbortController | null>(null);
+  const [captureText, setCaptureText] = useState("");
+  const [captureImported, setCaptureImported] = useState(false);
   const [text, setText] = useState("");
   const [metadata, setMetadata] = useState("");
   const [url, setUrl] = useState("");
@@ -35,9 +38,24 @@ export function ExtractionDialog({ demo, close, review }: Props) {
   }, []);
   useEffect(() => () => controller.current?.abort(), []);
   function invalidate() {
+    setCaptureImported(false);
     setResult(undefined);
     setConsent(false);
     setError("");
+  }
+  function importCapture(content: string) {
+    setError("");
+    const capture = parseCapture(content);
+    const next = extractCapture(capture);
+    setText(next.text);
+    setUrl(capture.url);
+    setMetadata(
+      capture.metadata ? JSON.stringify(capture.metadata, null, 2) : "",
+    );
+    setResult(next);
+    setConsent(false);
+    setCaptureImported(true);
+    setCaptureText("");
   }
   function runLocal() {
     try {
@@ -146,6 +164,61 @@ export function ExtractionDialog({ demo, close, review }: Props) {
         </button>
       </div>
       <div className="extract-body">
+        <details open={window.location.hash === "#capture" || undefined}>
+          <summary>Import browser extension capture</summary>
+          <p>
+            Choose a capture JSON file or paste the copied capture. Review and
+            approve before saving.
+          </p>
+          <label>
+            Capture JSON file
+            <input
+              type="file"
+              accept=".json,application/json"
+              disabled={!!busy}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file)
+                  void perform("Reading capture", async (signal) => {
+                    if (file.size > 2_000_000)
+                      throw new Error("Capture file is too large.");
+                    const content = await file.text();
+                    if (!signal.aborted) importCapture(content);
+                  });
+                e.target.value = "";
+              }}
+            />
+          </label>
+          <label>
+            Paste capture JSON
+            <textarea
+              rows={4}
+              value={captureText}
+              disabled={!!busy}
+              onChange={(e) => setCaptureText(e.target.value)}
+              placeholder="Paste JSON copied from CareerLens Job Capture"
+            />
+          </label>
+          <button
+            disabled={!!busy || !captureText.trim()}
+            onClick={() => {
+              try {
+                importCapture(captureText);
+              } catch (e) {
+                setError(
+                  e instanceof Error ? e.message : "Invalid capture file.",
+                );
+              }
+            }}
+          >
+            Preview capture
+          </button>
+          {captureImported && (
+            <p role="status">
+              Capture imported. Review the application form before saving.
+            </p>
+          )}
+        </details>
         <label>
           Job URL (optional)
           <div className="url-row">
@@ -211,9 +284,24 @@ export function ExtractionDialog({ demo, close, review }: Props) {
                       );
                     const content = await file.text();
                     if (!signal.aborted) {
-                      setText(content);
-                      setMetadata("");
-                      invalidate();
+                      let candidate: unknown;
+                      try {
+                        candidate = JSON.parse(content.replace(/^\uFEFF/, ""));
+                      } catch {
+                        /* ordinary ad text */
+                      }
+                      if (
+                        candidate &&
+                        typeof candidate === "object" &&
+                        "format" in candidate &&
+                        candidate.format === "CareerLensCapture"
+                      )
+                        importCapture(content);
+                      else {
+                        setText(content);
+                        setMetadata("");
+                        invalidate();
+                      }
                     }
                   });
               }}

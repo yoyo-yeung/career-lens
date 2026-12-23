@@ -1,0 +1,167 @@
+:root {
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+  color: #192640;
+  background: #f4f6fc;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  width: 380px;
+  max-width: 100vw;
+}
+main {
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #3b58d8;
+}
+header h1 {
+  font-size: 22px;
+  letter-spacing: -0.7px;
+  color: #17223c;
+  margin: 0;
+}
+p {
+  margin: 0;
+  color: #536480;
+}
+header p {
+  font-size: 12px;
+}
+section {
+  background: white;
+  border: 1px solid #dfe5ef;
+  border-radius: 14px;
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+}
+button,
+.open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  border: 1px solid #dbe2f0;
+  background: white;
+  border-radius: 9px;
+  padding: 11px;
+  color: #3857d8;
+  font-weight: 650;
+  font-size: 14px;
+  cursor: pointer;
+  text-decoration: none;
+}
+button.primary {
+  color: white;
+  background: #405de1;
+  border-color: #405de1;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 2px solid #405de1;
+  outline-offset: 2px;
+}
+h2 {
+  font-size: 17px;
+  letter-spacing: -0.3px;
+  margin: 0;
+}
+.title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.title span {
+  font-size: 11px;
+  border-radius: 6px;
+  background: #edf1ff;
+  color: #3857d8;
+  padding: 4px 7px;
+}
+small {
+  overflow-wrap: anywhere;
+  color: #536480;
+}
+details {
+  font-size: 13px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #3857d8;
+}
+label {
+  display: grid;
+  gap: 5px;
+  margin-top: 10px;
+  color: #536480;
+}
+input,
+textarea {
+  width: 100%;
+  font: inherit;
+  border: 1px solid #dfe5ef;
+  border-radius: 8px;
+  padding: 8px;
+}
+details button {
+  margin-top: 10px;
+}
+dl {
+  margin: 0;
+  display: grid;
+  gap: 7px;
+}
+dl div {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 8px;
+  border-bottom: 1px solid #edf0f7;
+  padding-bottom: 5px;
+  overflow-wrap: anywhere;
+}
+dt {
+  color: #536480;
+}
+dd {
+  margin: 0;
+  font-weight: 550;
+}
+pre {
+  max-height: 190px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    12px/1.4 system-ui,
+    sans-serif;
+  background: #f4f6fc;
+  padding: 10px;
+  border-radius: 8px;
+}
+.error {
+  color: #a53243;
+  background: #fff0f2;
+  border-radius: 8px;
+  padding: 10px;
+  overflow-wrap: anywhere;
+}

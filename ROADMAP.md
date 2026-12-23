@@ -19,6 +19,7 @@
 ## 3. Capture and insights
 
 - [x] Extract candidate fields from pasted job advertisements with evidence and user review
+- [x] Optional Chrome/Edge extension with on-demand capture and validated transfer
 - [ ] Suggest recruitment updates from pasted emails using deterministic matching
 - [ ] Calculate response times and stage conversions from recorded events
 

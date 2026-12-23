@@ -31,7 +31,7 @@ import { ApplicationService, type Undo } from "../../domain/service";
 
 import type { Changes } from "../../domain/application";
 import { Board, Table } from "./Views";
-import type { ExtractionResult } from "../extraction/service";
+import type { ExtractionResult } from "../../domain/job-extraction";
 import { Panel } from "./Panel";
 import {
   choices,
@@ -65,7 +65,9 @@ function message(err: unknown) {
   return "Local storage unavailable. Check browser permissions and free space, then reload.";
 }
 export function Workspace({ demo }: { demo: boolean }) {
-  const [extraction, setExtraction] = useState(false);
+  const [extraction, setExtraction] = useState(
+    () => window.location.hash === "#capture",
+  );
   const [extracted, setExtracted] = useState<ExtractionResult>();
   const [portability, setPortability] = useState(false);
   const [data, setData] = useState<Snapshot>();

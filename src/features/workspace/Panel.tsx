@@ -7,7 +7,7 @@ import {
   type Snapshot,
 } from "../../domain/application";
 import { extractionFields, type Provenance } from "../../domain/extraction";
-import type { ExtractionResult } from "../extraction/service";
+import type { ExtractionResult } from "../../domain/job-extraction";
 import { duplicate } from "../../domain/service";
 const fields: [Exclude<keyof Draft, "provenance">, string, string?][] = [
   ["company", "Company"],

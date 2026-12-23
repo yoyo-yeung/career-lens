@@ -24,7 +24,11 @@ The portability feature uses Papa Parse for CSV and Zod for full JSON validation
 
 ## Advertisement extraction
 
-The extraction feature runs structured metadata parsing, deterministic text rules and optional OpenRouter assistance in sequence. Candidates are validated and displayed in the existing application form with field-level provenance. Reviewed values are saved through ApplicationService. The optional provenance property is backward compatible with existing records and is included in JSON backups and CSV. See [job extraction](job-extraction.md) for details.
+The shared extractor in `src/domain/job-extraction.ts` runs structured metadata parsing, deterministic text rules and optional OpenRouter assistance in sequence. Candidates are validated and displayed in the existing application form with field-level provenance. Reviewed values are saved through ApplicationService. The optional provenance property is backward compatible with existing records and is included in JSON backups and CSV. See [job extraction](job-extraction.md) for details.
+
+## Optional browser extension
+
+The separate `extension/` application has its own Manifest V3, Vite build and popup. It imports the shared domain schemas, capture format and local extraction service from `src/domain`. Its injected capture function is self-contained for browser script serialization. It has no access to web app storage. Versioned JSON file and clipboard transfer are validated by both ends, and the application confirms before saving. The web and extension builds remain independently deployable. See [browser extension](browser-extension.md).
 
 ## Input and integration boundaries
 

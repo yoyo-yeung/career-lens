@@ -3,7 +3,10 @@ import {
   extractionFields,
   type ExtractionField,
 } from "../../domain/extraction";
-import type { ExtractionProvider, Suggestion } from "./service";
+import type {
+  ExtractionProvider,
+  Suggestion,
+} from "../../domain/job-extraction";
 export const OPENROUTER_BASE = "https://openrouter.ai/api/v1";
 export const DEFAULT_MODEL = "openrouter/free";
 const modelSchema = z.object({

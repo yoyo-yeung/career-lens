@@ -1,13 +1,10 @@
 import { z } from "zod";
-import {
-  jobApplicationSchema,
-  type JobApplication,
-} from "../../domain/application";
+import { jobApplicationSchema, type JobApplication } from "./application";
 import {
   extractionFields,
   type ExtractionField,
   type Provenance,
-} from "../../domain/extraction";
+} from "./extraction";
 
 export type ExtractedFields = Partial<Pick<JobApplication, ExtractionField>>;
 export type ExtractionResult = {

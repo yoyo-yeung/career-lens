@@ -1,0 +1,41 @@
+<!doctype html><title>Data engineer vacancy</title>
+<script type="application/ld+json">
+  {
+    "@graph": [
+      {
+        "@type": "Organization",
+        "name": "Unrelated organisation",
+        "accessToken": "secret-metadata"
+      },
+      {
+        "@type": "JobPosting",
+        "title": "Data engineer",
+        "hiringOrganization": {
+          "name": "Example Labs",
+          "password": "organisation-secret"
+        },
+        "description": "<p>Build pipelines.</p><script>window.stolen = true\u003c/script><form><input value='password-secret'></form>",
+        "identifier": { "value": "EX-1" },
+        "baseSalary": {
+          "currency": "GBP",
+          "value": { "minValue": 40000, "maxValue": 50000, "unitText": "YEAR" }
+        },
+        "url": "https://example.com/job?token=raw-secret",
+        "jobLocation": {
+          "address": { "addressLocality": "London", "addressCountry": "UK" }
+        }
+      }
+    ]
+  }
+</script>
+<main>
+  <article itemtype="https://schema.org/JobPosting">
+    <h1>Data engineer</h1>
+    <div itemprop="description">
+      <p>Required skills: SQL, Python</p>
+      <p style="display: none">hidden-secret</p>
+    </div>
+    <aside>Private sidebar message</aside>
+    <form><input value="sensitive-input" /></form>
+  </article>
+</main>

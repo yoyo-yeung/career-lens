@@ -7,3 +7,6 @@ test-results/
 *.local
 .DS_Store
 .github/modernize/.runtime/
+
+extension/dist/
+extension/test-results/

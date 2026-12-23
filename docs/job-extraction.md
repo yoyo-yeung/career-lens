@@ -12,7 +12,7 @@ In the review form, missing values and inferred suggestions are labelled. Correc
 
 ## Direct URL retrieval
 
-Retrieval is initiated by the user and uses a CORS fetch with omitted credentials, no referrer, redirect rejection and a 15-second timeout. It does not use a proxy or execute page scripts. Only textual or JSON content is supported. Many job sites disallow cross-origin access, require authentication, use client-rendered listings or redirect. Paste the text or JSON-LD manually in those cases. A future extension can assist with browser-authorised capture. HTML is parsed in an inert template, script elements are only read as JSON-LD data, and non-content elements are discarded. Imported text is rendered as text.
+Retrieval is initiated by the user and uses a CORS fetch with omitted credentials, no referrer, redirect rejection and a 15-second timeout. It does not use a proxy or execute page scripts. Only textual or JSON content is supported. Many job sites disallow cross-origin access, require authentication, use client-rendered listings or redirect. Paste the text or JSON-LD manually in those cases. The optional [browser extension](browser-extension.md) can assist with browser-authorised capture. HTML is parsed in an inert template, script elements are only read as JSON-LD data, and non-content elements are discarded. Imported text is rendered as text.
 
 ## Provenance and portability
 

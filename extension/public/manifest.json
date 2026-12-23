@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "CareerLens Job Capture",
+  "version": "0.1.0",
+  "description": "Capture a job advertisement on demand and review it in CareerLens.",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_popup": "index.html",
+    "default_title": "Capture job for CareerLens"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'"
+  }
+}

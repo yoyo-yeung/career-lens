@@ -1,4 +1,7 @@
-import type { Advertisement, ExtractedFields } from "./service";
+import type {
+  Advertisement,
+  ExtractedFields,
+} from "../../domain/job-extraction";
 export type ExtractionCase = {
   name: string;
   input: Advertisement;

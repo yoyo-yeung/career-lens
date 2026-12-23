@@ -1,5 +1,8 @@
 import { test, expect, vi } from "vitest";
-import { JobExtractionService, retrieveAdvertisement } from "./service";
+import {
+  JobExtractionService,
+  retrieveAdvertisement,
+} from "../../domain/job-extraction";
 import { extractionDataset } from "./dataset";
 import { OpenRouterExtractionProvider, DEFAULT_MODEL } from "./openrouter";
 import { jobApplicationSchema } from "../../domain/application";
