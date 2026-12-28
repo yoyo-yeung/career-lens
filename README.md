@@ -1,0 +1,56 @@
+# CareerLens
+
+CareerLens is a local-first job application management assistant for tracking opportunities, reviewing recruitment updates and understanding job search progress. It is designed as a practical software engineering portfolio project.
+
+## Current status
+
+CareerLens supports credential-free application tracking with a sortable table and Kanban board, search and filters, status history, notes, tags, follow-up dates, duplicate warnings, bulk status changes and undo. Records stay in IndexedDB across refreshes. Light and dark themes and responsive layouts are available.
+
+Open Applications to add a job or load explicitly labelled fictional examples. Select a role to view its details and activity history. Settings provides CSV import/export, JSON backup/restore and demo data loading. JSON restoration adds absent IDs while preserving existing records. CSV imports require `company` and `jobTitle` headers; use an exported CSV as a template. Undo is available for the latest tracker change during the current visit to Applications.
+
+Email processing, automated advertisement extraction, analytics and optional AI integrations remain planned.
+
+## Getting started
+
+Prerequisites are Node.js 20.19 or newer and npm.
+
+```sh
+npm install
+npm run dev
+```
+
+Open the URL printed by Vite. The application requires no credentials.
+
+## Development commands
+
+| Command                | Purpose                                         |
+| ---------------------- | ----------------------------------------------- |
+| `npm run dev`          | Start Vite development server                   |
+| `npm run build`        | Type-check and build static assets into `dist/` |
+| `npm run preview`      | Preview the production build                    |
+| `npm run typecheck`    | Run TypeScript strict type checking             |
+| `npm run lint`         | Run ESLint                                      |
+| `npm run format`       | Format repository files                         |
+| `npm run format:check` | Check formatting                                |
+| `npm test`             | Run Vitest tests                                |
+| `npm run test:watch`   | Watch unit tests                                |
+| `npm run test:e2e`     | Run Playwright desktop and mobile tests         |
+
+Install browsers before the first end-to-end run:
+
+```sh
+npx playwright install chromium
+npm run test:e2e
+```
+
+## Deployment
+
+CareerLens builds to static assets and uses relative Vite asset paths to support GitHub Pages repository URLs. In the repository's Settings → Pages, select GitHub Actions as the source. The included workflow builds and tests the application on pushes to `main` and deploys `dist/`. It can also be triggered manually.
+
+## Architecture and roadmap
+
+The app uses React, TypeScript, Vite and Tailwind. The stack includes Dexie for IndexedDB persistence, Zustand for UI state, Zod for external input validation, Papa Parse for CSV, Fuse.js for matching, Recharts for visualisation and Lucide icons.
+
+See [Architecture](docs/architecture.md), [Roadmap](ROADMAP.md) and [repository instructions](AGENTS.md).
+
+The core application keeps application records in local browser storage and supports CSV import/export and JSON backups. AI and email integrations will be optional.

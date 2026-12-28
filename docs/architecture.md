@@ -1,0 +1,43 @@
+# CareerLens architecture
+
+## Scope and deployment
+
+CareerLens is a static React single-page application with a relative Vite base path for GitHub Pages repository URLs. Navigation switches views in memory. IndexedDB is the system of record, and all core workflows execute locally without accounts, API credentials or remote services.
+
+## Application layers
+
+| Layer                            | Responsibility                                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------------------------- |
+| UI (`src/features/`)             | Application table, board, accessible drawer, data management and feedback                         |
+| State (`src/state/`)             | Zustand navigation and transient workspace state                                                  |
+| Domain (`src/domain/`)           | Zod schemas, application service, search, filtering, sorting, duplicate detection and portability |
+| Persistence (`src/persistence/`) | Repository interface, Dexie implementation, migrations and atomic writes                          |
+| Integrations (planned)           | Optional email and AI adapters behind explicit user actions                                       |
+
+## Data model and history
+
+`JobApplication` contains a stable ID, company, title, optional job metadata, preserved original description, optional generated summary, salaries, skills, application status, contacts, deadlines, follow-ups, notes, tags and timestamps. Missing fields remain optional. Only company and title are required for manual creation; status defaults to Saved. The eleven statuses can change in any order.
+
+`ApplicationActivity` records the application ID, event type, source, description, timestamp and previous/new status when applicable. Creation, editing, status changes, deletion and undo create activity records. The service commits all affected records and events in a single transaction. Optimistic concurrency checks prevent stale edits from replacing newer data. Deletion marks records with a timestamp and retains their history. The latest successful tracker change can be undone from the notification during the current visit to Applications. Undo appends an activity and restores the earlier record state.
+
+Fictional demo records have stable, reserved IDs and explicit labels. Repeated loading skips existing IDs, including previously deleted demo records.
+
+## Local storage and migration
+
+The application uses the namespaced `careerlens-db` IndexedDB database and the `careerlens:theme` local storage key. GitHub Pages repository paths on the same origin share browser storage access; namespacing prevents accidental collisions.
+
+Database version 1 establishes the applications and activities tables. Preserve released schema declarations when adding subsequent versions. Add a new Dexie version with a transactional upgrade callback for data transformations, validate transformed records, and test upgrades against existing data. Never delete or reset the database to resolve an upgrade or storage failure. Storage errors are shown to the user, and transactions roll back incomplete writes.
+
+JSON backup version 1 contains all records (including deleted records) and activity history. Restore validates the complete backup before writing, rejects malformed references or duplicate IDs, and adds only previously absent application IDs. CSV uses the exported application field names as headers, validates rows before writing and skips potential duplicates. CSV exports active records and neutralizes spreadsheet formula-like values. Use JSON for full-fidelity backup and history recovery. Browser storage can be cleared or evicted, so downloadable backups remain important.
+
+## Input and integrations
+
+Original advertisements can be entered as text. Future capture workflows will accept pasted HTML and supported files, parse them safely and display escaped text. No arbitrary job URL fetching or CORS proxy is required.
+
+Email updates will use user-supplied messages. Fuse.js will rank possible matches, with uncertain matches awaiting review. Optional direct email integration depends on browser-safe provider access.
+
+Optional AI extraction will operate on explicitly selected content after consent. AI output will pass Zod validation and user review. Credentials remain transient in memory and excluded from persistent records, backups, build assets and source control.
+
+## Testing
+
+Vitest uses fake IndexedDB to exercise repository persistence, validation, CRUD, bulk status changes, rollback, undo, duplicate detection, filtering, sorting, demo data and portability. React Testing Library tests navigation and data-management controls. Playwright covers desktop and mobile workflows in a real browser, including reload persistence and activity history.

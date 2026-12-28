@@ -1,0 +1,228 @@
+import { useEffect, useState } from 'react';
+import Applications from './features/Applications';
+import DataManagement from './features/DataManagement';
+import {
+  ArrowRight,
+  BarChart3,
+  BriefcaseBusiness,
+  Database,
+  LayoutDashboard,
+  Mail,
+  Settings,
+  ShieldCheck,
+  Target,
+  Moon,
+  Sun,
+} from 'lucide-react';
+import { useNavigation, type Section } from './state/navigation';
+
+const sections = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'applications', label: 'Applications', icon: BriefcaseBusiness },
+  { id: 'email', label: 'Email updates', icon: Mail },
+  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+  { id: 'settings', label: 'Settings', icon: Settings },
+] as const;
+
+const sectionDetails = {
+  email: {
+    title: 'Email updates',
+    description:
+      'Review recruitment messages and associate them with your applications.',
+    empty: 'Email import and matching are planned for a future milestone.',
+    icon: Mail,
+  },
+  analytics: {
+    title: 'Analytics',
+    description: 'Understand your application activity and progress over time.',
+    empty:
+      'Analytics will become available once application tracking is implemented.',
+    icon: BarChart3,
+  },
+} as const;
+
+function Dashboard({ navigate }: { navigate: (section: Section) => void }) {
+  return (
+    <>
+      <div className="page-heading">
+        <p className="eyebrow">Your workspace</p>
+        <h1>Dashboard</h1>
+        <p>Bring clarity to your job search, one application at a time.</p>
+      </div>
+      <section className="welcome-card" aria-labelledby="welcome-title">
+        <div className="welcome-copy">
+          <div className="feature-icon">
+            <Target size={23} aria-hidden="true" />
+          </div>
+          <h2 id="welcome-title">A clearer view of your next move.</h2>
+          <p>
+            Manage your opportunities, track application progress and stay on
+            top of follow-ups.
+          </p>
+          <button
+            className="primary-button"
+            onClick={() => navigate('applications')}
+          >
+            View applications <ArrowRight size={18} aria-hidden="true" />
+          </button>
+        </div>
+        <div className="welcome-art" aria-hidden="true">
+          <div className="orbit orbit-outer" />
+          <div className="orbit orbit-inner" />
+          <Target size={128} strokeWidth={0.85} />
+          <span className="orbit-dot" />
+        </div>
+      </section>
+      <h2 className="section-title">Your workspace tools</h2>
+      <div className="tool-grid">
+        {sections
+          .filter((item) => item.id !== 'dashboard' && item.id !== 'settings')
+          .map(({ id, label, icon: Icon }) => (
+            <button key={id} className="tool-card" onClick={() => navigate(id)}>
+              <span className="tool-icon">
+                <Icon size={22} aria-hidden="true" />
+              </span>
+              <span className="tool-name">{label}</span>
+              <ArrowRight className="tool-arrow" size={18} aria-hidden="true" />
+            </button>
+          ))}
+      </div>
+      <section className="privacy-card">
+        <ShieldCheck size={25} aria-hidden="true" />
+        <div>
+          <h2>Built for local-first use</h2>
+          <p>
+            The app runs in your browser and stores your applications locally.
+          </p>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function SettingsPage() {
+  return (
+    <>
+      <div className="page-heading">
+        <h1>Settings</h1>
+        <p>
+          Manage your data and optional integrations as CareerLens develops.
+        </p>
+      </div>
+      <section className="panel">
+        <div className="feature-icon">
+          <Database size={23} aria-hidden="true" />
+        </div>
+        <h2>Data management</h2>
+        <DataManagement />
+      </section>
+      <section className="panel">
+        <div className="feature-icon">
+          <ShieldCheck size={23} aria-hidden="true" />
+        </div>
+        <h2>Optional integrations</h2>
+        <p>
+          CareerLens currently requires no account, API key or email connection.
+        </p>
+      </section>
+    </>
+  );
+}
+
+export default function App() {
+  const { section, navigate } = useNavigation();
+  const [dark, setDark] = useState(() => {
+    try {
+      return localStorage.getItem('careerlens:theme') === 'dark';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    try {
+      localStorage.setItem('careerlens:theme', dark ? 'dark' : 'light');
+    } catch {
+      /* Theme remains usable without storage. */
+    }
+  }, [dark]);
+
+  return (
+    <div className="app-shell">
+      <a href="#main-content" className="skip-link">
+        Skip to content
+      </a>
+      <aside className="sidebar">
+        <a
+          className="brand"
+          href="#main-content"
+          onClick={() => navigate('dashboard')}
+        >
+          <span className="brand-icon">
+            <Target size={25} strokeWidth={2.2} aria-hidden="true" />
+          </span>
+          <span>
+            Career<span className="brand-accent">Lens</span>
+          </span>
+        </a>
+        <nav aria-label="Main navigation" className="main-nav">
+          {sections.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              className="nav-item"
+              aria-current={section === id ? 'page' : undefined}
+              onClick={() => navigate(id)}
+            >
+              <Icon size={21} strokeWidth={1.8} aria-hidden="true" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
+        <button
+          className="nav-item theme-button"
+          onClick={() => setDark(!dark)}
+        >
+          {dark ? <Sun size={19} /> : <Moon size={19} />}{' '}
+          {dark ? 'Light theme' : 'Dark theme'}
+        </button>
+        <div className="sidebar-footer">
+          <ShieldCheck size={17} aria-hidden="true" /> Local-first workspace
+        </div>
+      </aside>
+      <main id="main-content" className="main-content" tabIndex={-1}>
+        {section === 'dashboard' ? (
+          <Dashboard navigate={navigate} />
+        ) : section === 'applications' ? (
+          <Applications />
+        ) : section === 'settings' ? (
+          <SettingsPage />
+        ) : (
+          <SectionPlaceholder section={section} />
+        )}
+      </main>
+    </div>
+  );
+}
+
+function SectionPlaceholder({
+  section,
+}: {
+  section: keyof typeof sectionDetails;
+}) {
+  const { title, description, empty, icon: Icon } = sectionDetails[section];
+  return (
+    <>
+      <div className="page-heading">
+        <h1>{title}</h1>
+        <p>{description}</p>
+      </div>
+      <section className="panel empty-panel">
+        <div className="feature-icon">
+          <Icon size={23} aria-hidden="true" />
+        </div>
+        <h2>Coming soon</h2>
+        <p>{empty}</p>
+      </section>
+    </>
+  );
+}
