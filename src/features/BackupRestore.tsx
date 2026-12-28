@@ -49,7 +49,7 @@ export default function BackupRestore({
         snapshot,
       );
       onSuccess(
-        `Restored ${result.added} applications, ${result.activitiesAdded} activity records and ${result.matchesAdded} email matching records. ${result.skipped} existing applications retained (${result.conflicts} differing records skipped).`,
+        `Restored ${result.added} applications, ${result.activitiesAdded} activity records, ${result.matchesAdded} email matching records and ${result.emailUpdatesAdded} email review records. ${result.skipped} existing applications retained (${result.conflicts} differing records skipped).`,
       );
     } catch (error) {
       setError(storageMessage(error));
@@ -88,6 +88,10 @@ export default function BackupRestore({
         <span>
           {backup.version === 2 ? backup.emailMatches.length : 0} email matches
         </span>
+        <span>
+          {backup.version === 2 ? (backup.emailUpdates?.length ?? 0) : 0} email
+          reviews
+        </span>
       </div>
       <p>
         Backup validated successfully. Includes{' '}
@@ -125,7 +129,8 @@ export default function BackupRestore({
           <strong>Replace</strong>
           <span>
             Replace all {snapshot.applications.length} existing applications,
-            activity history and email matching records with this backup.
+            activity history, email reviews and matching records with this
+            backup.
           </span>
         </label>
       </fieldset>

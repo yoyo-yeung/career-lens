@@ -29,7 +29,7 @@ careerlensCsvVersion,id,company,jobTitle,jobUrl,jobReference,originalDescription
 
 Papa Parse prefixes a protective apostrophe to spreadsheet-formula-like cells, including leading whitespace followed by formula operators, leading control characters and full-width operators. Literal leading apostrophes are escaped too. Import reverses this escaping only when the native version marker is present. Keep the marker for native round trips. Third-party CSV text is preserved as provided and protected on subsequent export.
 
-Activity history CSV columns are `id,applicationId,type,previousStatus,newStatus,description,source,timestamp`. It includes deleted applications' events. The application ID joins activity rows to exported application rows. History CSV is intended for inspection and reporting. Use JSON to restore history and other relationships.
+Activity history CSV columns are `id,applicationId,type,previousStatus,newStatus,description,source,timestamp,emailReceivedAt`. It includes deleted applications' events. The application ID joins activity rows to exported application rows. History CSV is intended for inspection and reporting. Use JSON to restore history and other relationships.
 
 ## CSV import
 
@@ -52,14 +52,15 @@ JSON is the full-fidelity migration format. Version 2 includes the following top
 - `applications`: all validated application records, including source descriptions, summaries, CV version labels, salaries, notes, tags, follow-ups, capture evidence, summary method and deletion timestamps.
 - `activities`: every application activity, linked by application ID.
 - `preferences`: theme, backup reminder interval, last backup date, reminder start date, AI enablement, free-model selection and extraction/summarisation defaults.
-- `emailMatches`: permitted match metadata (ID, application ID, match time, decision and optional confidence). Email integration is still planned; the format can carry these records without mailbox contents.
+- `emailMatches`: permitted match metadata (ID, application ID, match time, decision and optional confidence). Confirmed email matching links are stored without mailbox contents.
+- `emailUpdates`: optional email review records with hashed message/provider/thread identifiers, classification and candidate evidence, timestamps, review decisions and application/activity links. No subject, sender address, full message body or attachments are included.
 
 Version 1 backups (applications and activities only) remain supported. Future unsupported versions, duplicate IDs, invalid fields and orphaned activity or match references are rejected before mutation. Schema allowlists exclude unrecognized properties, including credentials, OAuth tokens, passwords, raw mailbox contents and authentication state. Free-text fields are intentionally preserved, so avoid entering secrets in descriptions or notes.
 
 Select **Restore JSON backup** and review the validated counts:
 
-- **Merge** adds absent application IDs, retains differing existing records and skips their associated incoming history. For identical applications, absent activity and matching records are added. Conflicting IDs for different eligible activity or match records abort the merge. Existing preferences are retained unless you explicitly select the backup preferences option.
-- **Replace** replaces application records, activity history and match metadata, and restores version 2 preferences. Version 1 backups retain local preferences. Type `REPLACE` and confirm explicitly. Create a current backup first if needed.
+- **Merge** adds absent application IDs, retains differing existing records and skips their associated incoming history. For identical applications, absent activity and matching records are added. Conflicting IDs for different eligible activity or match records abort the merge. Existing email review decisions are retained and duplicate message identities are skipped. Existing preferences are retained unless you explicitly select the backup preferences option.
+- **Replace** replaces application records, activity history, email review and match metadata, and restores version 2 preferences. Version 1 backups retain local preferences. Type `REPLACE` and confirm explicitly. Create a current backup first if needed.
 
 All restore writes occur in a single IndexedDB transaction, including preferences. If anything fails, the previous state is retained. A change to the workspace after review requires refreshing the restore preview. No database reset or deletion is used during migration or restoration.
 

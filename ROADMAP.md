@@ -25,9 +25,10 @@
 
 ## Milestone 2 — Email updates
 
-- [ ] Import user-provided recruitment messages and retain original source content.
-- [ ] Identify possible updates and rank matches with Fuse.js.
-- [ ] Provide a review queue for uncertain matches and status changes.
+- [x] Import pasted recruitment messages and safe .eml text, retaining only review metadata and hashed identifiers.
+- [x] Deterministically classify recruitment messages and rank candidate applications with exact, thread, date, sender and Fuse.js similarity evidence.
+- [x] Provide a review queue with explicit confirmation, edited status, dismissal, unmatched acknowledgement creation, duplicate detection and chronology guards.
+- [x] Evaluate classification and matching on labelled fictional fixtures, and test transactional persistence and desktop/mobile workflows.
 - [ ] Evaluate optional browser-safe email provider integrations.
 
 ## Milestone 3 — Analytics

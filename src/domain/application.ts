@@ -104,11 +104,20 @@ export type JobApplication = z.infer<typeof jobApplicationSchema>;
 export const applicationActivitySchema = z.object({
   id: z.string().min(1),
   applicationId: z.string().min(1),
-  type: z.enum(['created', 'edited', 'status', 'deleted', 'undo', 'imported']),
+  type: z.enum([
+    'created',
+    'edited',
+    'status',
+    'deleted',
+    'undo',
+    'imported',
+    'email-update',
+  ]),
   previousStatus: statusSchema.optional(),
   newStatus: statusSchema.optional(),
   description: z.string().min(1),
-  source: z.enum(['manual', 'demo', 'import']),
+  source: z.enum(['manual', 'demo', 'import', 'email']),
+  emailReceivedAt: timestamp.optional(),
   timestamp,
 });
 export type ApplicationActivity = z.infer<typeof applicationActivitySchema>;

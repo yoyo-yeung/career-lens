@@ -1,3 +1,4 @@
+import EmailUpdates from './features/EmailUpdates';
 import AiSettings from './features/AiSettings';
 import { useEffect, useState } from 'react';
 import { repository, storageMessage } from './features/applicationContext';
@@ -29,13 +30,6 @@ const sections = [
 ] as const;
 
 const sectionDetails = {
-  email: {
-    title: 'Email updates',
-    description:
-      'Review recruitment messages and associate them with your applications.',
-    empty: 'Email import and matching are planned for a future milestone.',
-    icon: Mail,
-  },
   analytics: {
     title: 'Analytics',
     description: 'Understand your application activity and progress over time.',
@@ -220,6 +214,8 @@ export default function App() {
           <Dashboard navigate={navigate} />
         ) : section === 'applications' ? (
           <Applications />
+        ) : section === 'email' ? (
+          <EmailUpdates />
         ) : section === 'settings' ? (
           <SettingsPage />
         ) : (

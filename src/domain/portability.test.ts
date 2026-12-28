@@ -91,7 +91,7 @@ describe('CSV portability', () => {
         exportActivitiesCsv([activity]).replace(/^\uFEFF/, ''),
         { header: true },
       ).data,
-    ).toEqual([activity]);
+    ).toEqual([{ ...activity, emailReceivedAt: '' }]);
   });
 
   it('escapes risky spreadsheet cells and reverses only native CSV escaping', () => {

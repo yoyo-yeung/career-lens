@@ -8,6 +8,7 @@ import {
   type ApplicationActivity,
 } from './application';
 import { emailMatchSchema, preferencesSchema } from './preferences';
+import { emailUpdateSchema } from './email/models';
 
 const backupData = z.object({
   applications: z.array(jobApplicationSchema),
@@ -20,6 +21,7 @@ export const backupSchema = z
       version: z.literal(2),
       preferences: preferencesSchema,
       emailMatches: z.array(emailMatchSchema),
+      emailUpdates: z.array(emailUpdateSchema).optional(),
     }),
   ])
   .superRefine((backup, context) => {
@@ -28,6 +30,43 @@ export const backupSchema = z
       backup.version === 2
         ? [...backup.activities, ...backup.emailMatches]
         : backup.activities;
+    const updates = backup.version === 2 ? (backup.emailUpdates ?? []) : [];
+    const activityById = new Map(
+      backup.activities.map((activity) => [activity.id, activity]),
+    );
+    const providerKeys = updates.flatMap((update) =>
+      update.providerKey ? [update.providerKey] : [],
+    );
+    const unkeyedFingerprints = new Set(
+      updates
+        .filter((update) => !update.providerKey)
+        .map((update) => update.fingerprint),
+    );
+    const duplicateContent = updates.some(
+      (update) =>
+        update.providerKey && unkeyedFingerprints.has(update.fingerprint),
+    );
+    if (
+      new Set(updates.map((update) => update.id)).size !== updates.length ||
+      new Set(providerKeys).size !== providerKeys.length ||
+      duplicateContent ||
+      updates.some(
+        (update) =>
+          update.candidates.some(
+            (candidate) => !ids.has(candidate.applicationId),
+          ) ||
+          (update.applicationId && !ids.has(update.applicationId)) ||
+          (update.activityId &&
+            activityById.get(update.activityId)?.applicationId !==
+              update.applicationId),
+      )
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message:
+          'Backup contains duplicate or orphaned email update references',
+      });
+    }
     if (
       ids.size !== backup.applications.length ||
       new Set(backup.activities.map((event) => event.id)).size !==
@@ -111,6 +150,7 @@ const activityFields = [
   'description',
   'source',
   'timestamp',
+  'emailReceivedAt',
 ] as const;
 // Apostrophes are escaped too, so native CSV imports can unambiguously reverse
 // protection without modifying ordinary third-party spreadsheet values.

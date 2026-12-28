@@ -552,6 +552,12 @@ function Details({
                       .join(' → ')}
                   </p>
                 )}
+                {activity.emailReceivedAt && (
+                  <p className="email-received-date">
+                    Email received{' '}
+                    {new Date(activity.emailReceivedAt).toLocaleString()}
+                  </p>
+                )}
                 <time dateTime={activity.timestamp}>
                   {new Date(activity.timestamp).toLocaleString()}
                 </time>

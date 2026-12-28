@@ -1,5 +1,15 @@
 import Dexie, { type Table } from 'dexie';
 import {
+  emailUpdateSchema,
+  categoryLabels,
+  type EmailUpdate,
+} from '../domain/email/models';
+import {
+  emailReviewSchema,
+  type EmailReview,
+} from '../domain/email/reviewService';
+import { statusChangeBlock } from '../domain/email/chronology';
+import {
   applicationActivitySchema,
   jobApplicationSchema,
   type ApplicationActivity,
@@ -43,6 +53,7 @@ export class CareerLensDatabase extends Dexie {
   activities!: Table<ApplicationActivity, string>;
   preferences!: Table<PreferenceRecord, string>;
   emailMatches!: Table<EmailMatch, string>;
+  emailUpdates!: Table<EmailUpdate, string>;
 
   constructor(name = 'careerlens-db') {
     super(name);
@@ -54,6 +65,10 @@ export class CareerLensDatabase extends Dexie {
     this.version(2).stores({
       preferences: 'id',
       emailMatches: 'id, applicationId',
+    });
+    this.version(3).stores({
+      emailUpdates:
+        'id, &providerKey, fingerprint, threadKey, state, applicationId',
     });
   }
 }
@@ -164,6 +179,185 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
     );
   }
 
+  async emailUpdates() {
+    return (await this.db.emailUpdates.toArray())
+      .map((value) => emailUpdateSchema.parse(value))
+      .sort((a, b) => b.importedAt.localeCompare(a.importedAt));
+  }
+
+  private async duplicateEmail(update: EmailUpdate) {
+    const exact =
+      (await this.db.emailUpdates.get(update.id)) ??
+      (update.providerKey
+        ? await this.db.emailUpdates
+            .where('providerKey')
+            .equals(update.providerKey)
+            .first()
+        : undefined);
+    if (exact) return exact;
+    // Identical content with two different provider IDs can be two distinct
+    // notifications (e.g. identical automated acknowledgements).
+    return this.db.emailUpdates
+      .where('fingerprint')
+      .equals(update.fingerprint)
+      .filter((candidate) => !candidate.providerKey || !update.providerKey)
+      .first();
+  }
+
+  async saveEmailUpdate(input: EmailUpdate) {
+    const update = emailUpdateSchema.parse(input);
+    if (update.state !== 'pending')
+      throw new Error('New email updates must be pending review.');
+    return this.db.transaction(
+      'rw',
+      this.db.applications,
+      this.db.emailUpdates,
+      async () => {
+        const previous = await this.duplicateEmail(update);
+        if (previous) {
+          const known = emailUpdateSchema.parse(previous);
+          // A later .eml copy can supply identifiers unavailable during a paste.
+          // Keep the original review ID and decision, and never change a confirmed date.
+          const enriched = emailUpdateSchema.parse({
+            ...known,
+            providerKey: known.providerKey ?? update.providerKey,
+            threadKey: known.threadKey ?? update.threadKey,
+            receivedAt:
+              known.receivedAt ??
+              (known.state === 'pending' ? update.receivedAt : undefined),
+          });
+          if (!same(known, enriched)) await this.db.emailUpdates.put(enriched);
+          return { update: enriched, duplicate: true };
+        }
+        for (const candidate of update.candidates) {
+          if (!(await this.db.applications.get(candidate.applicationId)))
+            throw new Error(
+              'Applications changed during matching. Import the message again.',
+            );
+        }
+        await this.db.emailUpdates.add(update);
+        return { update, duplicate: false };
+      },
+    );
+  }
+
+  async dismissEmailUpdate(id: string) {
+    return this.db.transaction('rw', this.db.emailUpdates, async () => {
+      const current = emailUpdateSchema.parse(
+        await this.db.emailUpdates.get(id),
+      );
+      if (current.state === 'dismissed') return current;
+      if (current.state !== 'pending')
+        throw new Error('This message has already been reviewed.');
+      const update = emailUpdateSchema.parse({
+        ...current,
+        state: 'dismissed',
+        reviewedAt: new Date().toISOString(),
+      });
+      await this.db.emailUpdates.put(update);
+      return update;
+    });
+  }
+
+  async confirmEmailUpdate(id: string, input: EmailReview) {
+    const review = emailReviewSchema.parse(input);
+    return this.db.transaction(
+      'rw',
+      this.db.applications,
+      this.db.activities,
+      this.db.emailMatches,
+      this.db.emailUpdates,
+      async () => {
+        const current = emailUpdateSchema.parse(
+          await this.db.emailUpdates.get(id),
+        );
+        if (current.state !== 'pending')
+          throw new Error('This message has already been reviewed.');
+        const now = new Date().toISOString();
+        const receivedAt =
+          review.receivedAt === null
+            ? undefined
+            : (review.receivedAt ?? current.receivedAt);
+        let before: JobApplication | undefined;
+        let after: JobApplication;
+        if (review.action === 'create') {
+          if (current.category !== 'acknowledgement')
+            throw new Error(
+              'Only an acknowledgement can create a new application here.',
+            );
+          after = jobApplicationSchema.parse({
+            company: review.company,
+            jobTitle: review.jobTitle,
+            jobReference: review.jobReference,
+            dateApplied: review.dateApplied,
+            applicationSource: 'Email acknowledgement',
+            status: 'Acknowledged',
+            fictional: current.fictional,
+            id: crypto.randomUUID(),
+            createdAt: now,
+            updatedAt: now,
+          });
+        } else {
+          const stored = await this.db.applications.get(review.applicationId);
+          if (!stored || stored.deletedAt)
+            throw new Error(
+              'The selected application is unavailable. Choose another application.',
+            );
+          before = jobApplicationSchema.parse(stored);
+          const blocked = statusChangeBlock(
+            before,
+            await this.activities(before.id),
+            receivedAt,
+            review.status,
+          );
+          if (blocked) throw new Error(blocked);
+          after = {
+            ...before,
+            status: review.status ?? before.status,
+            updatedAt: now,
+          };
+        }
+        const changedStatus = !before || before.status !== after.status;
+        const activity = applicationActivitySchema.parse({
+          id: 'email-' + current.id,
+          applicationId: after.id,
+          type: before ? 'email-update' : 'created',
+          source: 'email',
+          description:
+            categoryLabels[current.category] +
+            (before
+              ? ' confirmed from imported email'
+              : ' confirmed; application created from email'),
+          timestamp: now,
+          emailReceivedAt: receivedAt,
+          ...(changedStatus
+            ? { previousStatus: before?.status, newStatus: after.status }
+            : {}),
+        });
+        await this.commit([{ ...(before ? { before } : {}), after, activity }]);
+        await this.db.emailMatches.add(
+          emailMatchSchema.parse({
+            id: current.id,
+            applicationId: after.id,
+            matchedAt: now,
+            decision: 'confirmed',
+          }),
+        );
+        const update = emailUpdateSchema.parse({
+          ...current,
+          receivedAt,
+          state: 'confirmed',
+          applicationId: after.id,
+          activityId: activity.id,
+          reviewedAt: now,
+          appliedStatus: changedStatus ? after.status : undefined,
+        });
+        await this.db.emailUpdates.put(update);
+        return update;
+      },
+    );
+  }
+
   async snapshot(): Promise<Snapshot> {
     return this.db.transaction(
       'r',
@@ -171,6 +365,7 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
       this.db.activities,
       this.db.preferences,
       this.db.emailMatches,
+      this.db.emailUpdates,
       async () => ({
         applications: await this.list(),
         activities: (await this.db.activities.toArray()).map((value) =>
@@ -180,6 +375,7 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
         emailMatches: (await this.db.emailMatches.toArray()).map((value) =>
           emailMatchSchema.parse(value),
         ),
+        emailUpdates: await this.emailUpdates(),
       }),
     );
   }
@@ -208,6 +404,7 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
       this.db.activities,
       this.db.preferences,
       this.db.emailMatches,
+      this.db.emailUpdates,
       async () => {
         const current = await this.snapshot();
         if (expected && !same(current, expected))
@@ -215,6 +412,7 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
             'Workspace changed since the restore preview. Review the backup again.',
           );
         if (mode === 'replace') {
+          await this.db.emailUpdates.clear();
           await this.db.emailMatches.clear();
           await this.db.activities.clear();
           await this.db.applications.clear();
@@ -222,6 +420,7 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
           await this.db.activities.bulkAdd(backup.activities);
           if (backup.version === 2) {
             await this.db.emailMatches.bulkAdd(backup.emailMatches);
+            await this.db.emailUpdates.bulkAdd(backup.emailUpdates ?? []);
             await this.db.preferences.put({
               id: 'workspace',
               value: backup.preferences,
@@ -233,6 +432,8 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
             conflicts: 0,
             activitiesAdded: backup.activities.length,
             matchesAdded: backup.version === 2 ? backup.emailMatches.length : 0,
+            emailUpdatesAdded:
+              backup.version === 2 ? (backup.emailUpdates?.length ?? 0) : 0,
           };
         }
 
@@ -254,8 +455,31 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
             conflicts++;
           }
         }
+        // Preserve local review decisions and skip incoming activities/matches
+        // associated with skipped duplicate email updates.
+        const incomingUpdates =
+          backup.version === 2 ? (backup.emailUpdates ?? []) : [];
+        const skippedActivityIds = new Set<string>();
+        const skippedMatchIds = new Set<string>();
+        let emailUpdatesAdded = 0;
+        for (const update of incomingUpdates) {
+          const previous = await this.duplicateEmail(update);
+          if (
+            previous ||
+            (update.applicationId && !eligible.has(update.applicationId))
+          ) {
+            if (!previous || !same(emailUpdateSchema.parse(previous), update)) {
+              if (update.activityId) skippedActivityIds.add(update.activityId);
+              skippedMatchIds.add(update.id);
+            }
+            continue;
+          }
+          await this.db.emailUpdates.add(update);
+          emailUpdatesAdded++;
+        }
         let activitiesAdded = 0;
         for (const event of backup.activities) {
+          if (skippedActivityIds.has(event.id)) continue;
           if (!eligible.has(event.applicationId)) continue;
           const previous = await this.db.activities.get(event.id);
           if (previous) {
@@ -271,7 +495,11 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
         let matchesAdded = 0;
         if (backup.version === 2) {
           for (const match of backup.emailMatches) {
-            if (!eligible.has(match.applicationId)) continue;
+            if (
+              !eligible.has(match.applicationId) ||
+              skippedMatchIds.has(match.id)
+            )
+              continue;
             const previous = await this.db.emailMatches.get(match.id);
             if (previous) {
               if (!same(emailMatchSchema.parse(previous), match))
@@ -295,6 +523,7 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
           conflicts,
           activitiesAdded,
           matchesAdded,
+          emailUpdatesAdded,
         };
       },
     );
