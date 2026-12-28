@@ -65,20 +65,7 @@ export function validateSnapshot(value: unknown): PageSnapshot {
 
 export function firstChoice(snapshot: PageSnapshot): CaptureChoice | undefined {
   if (snapshot.postings.length > 1) return undefined;
-  if (snapshot.postings.length === 1) {
-    const posting = snapshot.postings[0]!;
-    return {
-      postingIndex: 0,
-      textSource:
-        typeof posting.description === 'string' && posting.description.trim()
-          ? 'metadata'
-          : snapshot.pageText
-            ? 'visible'
-            : snapshot.selectionText
-              ? 'selection'
-              : 'metadata',
-    };
-  }
+  if (snapshot.postings.length === 1) return choosePosting(snapshot, 0);
   if (snapshot.selectionText) return { textSource: 'selection' };
   if (snapshot.pageText) return { textSource: 'visible' };
 }
@@ -89,14 +76,25 @@ export function choosePosting(
 ): CaptureChoice {
   const posting = snapshot.postings[index];
   if (!posting) throw new Error('Select a valid vacancy.');
+  const description =
+    typeof posting.description === 'string' ? posting.description.trim() : '';
+  const visibleText =
+    snapshot.postings.length === 1 ? snapshot.pageText.trim() : '';
+  // JSON-LD often contains a brief search-engine teaser instead of the full
+  // advertisement. Keep its structured fields, but select the richer description.
+  const richerVisibleText =
+    visibleText.length > description.length + 160 &&
+    visibleText.length > description.length * 1.25;
   return {
     postingIndex: index,
     textSource:
-      typeof posting.description === 'string' && posting.description.trim()
-        ? 'metadata'
-        : snapshot.postings.length === 1 && snapshot.pageText
-          ? 'visible'
-          : 'metadata',
+      visibleText && (!description || richerVisibleText)
+        ? 'visible'
+        : description
+          ? 'metadata'
+          : snapshot.selectionText && snapshot.postings.length === 1
+            ? 'selection'
+            : 'metadata',
   };
 }
 

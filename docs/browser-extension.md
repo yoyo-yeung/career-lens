@@ -35,7 +35,7 @@ After rebuilding, use Reload on the installed extension's management card. Insta
 
 1. Open the vacancy itself in Chrome or Edge and wait for its description to render.
 2. Click CareerLens Job Capture in the toolbar. The extension reads the current tab's URL, page title and relevant content once.
-3. Review the suggested job fields and description. Structured JobPosting metadata is preferred when present. Choose a different description source (visible job content or selected text) when needed. If more than one structured vacancy is detected, choose one before transferring.
+3. Review the suggested job fields and description. Structured JobPosting fields are preferred when present. When the page has a much fuller visible article than its metadata teaser, the full visible description is selected automatically. Choose a different description source (visible job content or selected text) when needed. If more than one structured vacancy is detected, choose one before transferring.
 4. For unsupported layouts, select only the job description text on the page, then reopen the extension. Click Refresh capture in the popup to read the current rendered state again.
 5. Click **Copy capture JSON**. Open your CareerLens website, go to **Applications → New application → Import extension capture**, and click **Paste from clipboard** or paste directly into the JSON field.
 6. Click **Extract and preview**, correct the suggested values if necessary and explicitly click **Save application**.
@@ -61,7 +61,7 @@ The extension does not access cookies, browser history, local storage, authentic
 
 ## Compatibility and limitations
 
-- Standards-based JobPosting JSON-LD, common job-specific containers, and unambiguous visible-text job regions are supported. The extension does not promise support for every site.
+- Standards-based JobPosting JSON-LD, common job-specific containers, and unambiguous visible-text job regions including editorial career articles are supported. The extension does not promise support for every site.
 - Restricted browser pages, extension-store pages and inaccessible frames cannot be captured. The extension does not bypass sign-in, paywalls, access controls or website protections.
 - Only the current main frame and current rendered DOM are considered. Closed shadow roots, cross-origin embedded content, and text that has not yet rendered may need manual copying. Refresh after content loads.
 - A listing with multiple structured postings requires an individual choice. A listing with several visible job regions requires a selection or structured metadata. The extension does not automatically bulk-capture vacancies.

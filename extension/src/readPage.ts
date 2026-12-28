@@ -307,26 +307,64 @@ export function readPageSnapshot(policy: CapturePolicy): PageSnapshot {
       'Several job content regions were found. Choose structured metadata or select text for one vacancy.',
     );
   else {
-    const mains = Array.from(
-      document.querySelectorAll('main,[role="main"],article'),
-    ).filter((element) => visible(element));
-    const regions = mains.filter(
-      (element) =>
-        !mains.some((other) => other !== element && other.contains(element)),
-    );
-    if (regions.length === 1) {
-      const text = readVisible(regions[0]!);
-      const strongSignal =
+    // Career pages are often published as editorial articles with headings such
+    // as "About the role", "What you'll do" and "What we're looking for".
+    // Prefer a qualifying article over its containing main region so related
+    // recommendations and page chrome do not become part of the description.
+    const jobHeadings = [
+      /about (?:the|this) role|role overview|about (?:the|this) position|职位介绍|岗位介绍/i,
+      /responsibilities|what you(?:['’]ll| will) do|your (?:role|duties)|岗位职责|工作职责/i,
+      /qualifications|requirements|what we(?:['’]re| are) looking for|what you(?:['’]ll| will) bring|required skills|任职要求|技能要求/i,
+      /how to apply|application process|apply for this job|申请方式/i,
+    ];
+    function jobRegion(element: Element) {
+      const text = readVisible(element);
+      const headings = Array.from(
+        element.querySelectorAll('h1,h2,h3,h4,[role="heading"]'),
+      )
+        .filter((heading) => visible(heading))
+        .map((heading) => readVisible(heading));
+      const sectionSignals = jobHeadings.filter((pattern) =>
+        headings.some((heading) => pattern.test(heading)),
+      ).length;
+      const explicitSignal =
         /\b(?:job description|job title|job reference|responsibilities|qualifications|required skills|employment type|apply for this job|salary)\b|职位描述|岗位职责|任职要求|招聘岗位|薪资/i.test(
           text,
         );
-      if (
-        strongSignal &&
-        /\b(?:job|career|vacancy|role|position|employment|apply|hiring)\b|招聘|职位|岗位/i.test(
+      const jobContext =
+        postings.length === 1 ||
+        /\b(?:jobs?|careers?|vacanc(?:y|ies)|roles?|positions?|employment|apply|hiring)\b|招聘|职位|岗位/i.test(
           title + ' ' + text,
-        )
-      )
-        pageText = text;
+        );
+      return jobContext && (explicitSignal || sectionSignals >= 2) ? text : '';
+    }
+    const articles = Array.from(
+      document.querySelectorAll('article,[role="article"]'),
+    ).filter((element) => visible(element));
+    const qualifyingArticles = articles
+      .map((element) => ({ element, text: jobRegion(element) }))
+      .filter((article) => article.text);
+    const matchingArticles = qualifyingArticles.filter(
+      (article) =>
+        !qualifyingArticles.some(
+          (other) =>
+            other !== article && article.element.contains(other.element),
+        ),
+    );
+    if (matchingArticles.length === 1) pageText = matchingArticles[0]!.text;
+    else if (matchingArticles.length > 1)
+      warnings.add(
+        'Several job articles were found. Choose structured metadata or select text for one vacancy.',
+      );
+    else {
+      const mains = Array.from(
+        document.querySelectorAll('main,[role="main"]'),
+      ).filter((element) => visible(element));
+      const regions = mains.filter(
+        (element) =>
+          !mains.some((other) => other !== element && other.contains(element)),
+      );
+      if (regions.length === 1) pageText = jobRegion(regions[0]!);
     }
   }
   if (postings.length > 1)

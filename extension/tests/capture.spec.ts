@@ -111,6 +111,39 @@ test('multiple postings require one choice, malformed metadata is ignored, and d
   );
 });
 
+test('captures the full editorial career article instead of a short metadata teaser', async ({
+  page,
+}) => {
+  await page.goto(fixture('editorial-career'));
+  const snapshot = await capture(page);
+  expect(snapshot.postings).toHaveLength(1);
+  expect(snapshot.pageText).toContain(
+    'Develop accessible interfaces and robust backend services.',
+  );
+  expect(snapshot.pageText).toContain(
+    'Experience building web applications with TypeScript.',
+  );
+  expect(snapshot.pageText).not.toContain('Recommended reading');
+  expect(snapshot.pageText).not.toContain('Unrelated sidebar');
+  expect(firstChoice(snapshot)).toEqual({
+    postingIndex: 0,
+    textSource: 'visible',
+  });
+  const payload = payloadForChoice(snapshot, firstChoice(snapshot)!);
+  expect(payload.description).toBe(snapshot.pageText);
+  expect((await previewPayload(payload)).fields).toMatchObject({
+    company: 'Fictional Grove Labs',
+    jobTitle: 'Fullstack Engineer',
+  });
+  await page
+    .locator('script[type="application/ld+json"]')
+    .evaluate((element) => element.remove());
+  const withoutMetadata = await capture(page);
+  expect(withoutMetadata.postings).toHaveLength(0);
+  expect(firstChoice(withoutMetadata)?.textSource).toBe('visible');
+  expect(withoutMetadata.pageText).toBe(snapshot.pageText);
+});
+
 test('unsupported pages require selected text and input selections are ignored', async ({
   page,
 }) => {
