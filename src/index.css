@@ -1053,3 +1053,80 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 }
+
+.capture-panel {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--soft);
+  display: grid;
+  gap: 8px;
+}
+.capture-panel .workflow-label {
+  margin: 3px 0;
+}
+.capture-panel .primary-button {
+  margin-top: 0;
+}
+.capture-panel .workflow-actions {
+  margin-top: 4px;
+}
+.capture-hint {
+  font-size: 12px;
+}
+.extraction-review {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.extraction-review h3 {
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.extraction-review .detail-grid {
+  margin-top: 14px;
+}
+.extraction-review summary {
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.extraction-review dd {
+  overflow-wrap: anywhere;
+}
+.missing-field {
+  color: var(--muted);
+  font-style: italic;
+}
+.uncertain-field {
+  margin-left: 4px;
+}
+.capture-warnings {
+  font-size: 13px;
+  padding: 10px 10px 10px 24px;
+  list-style: disc;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-top: 8px;
+}
+.summary-controls {
+  border: 1px solid var(--border);
+  padding: 12px;
+  border-radius: 8px;
+}
+.summary-controls .workflow-label {
+  margin-top: 0;
+}
+.ai-settings {
+  display: grid;
+  gap: 12px;
+}
+.ai-settings .form-grid > * {
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .capture-panel {
+    padding: 14px;
+  }
+}

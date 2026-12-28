@@ -14,7 +14,7 @@
 - [x] Create the versioned Dexie database and repositories.
 - [x] Build application table, Kanban board, manual capture, detail, edit, history, search and filters.
 - [x] Add follow-ups, notes, tags, duplicate warnings, bulk updates and undo.
-- [ ] Support pasted text and HTML with safe extraction and review.
+- [x] Support pasted text and HTML, JobPosting JSON-LD and versioned extension captures with safe extraction and review.
 - [x] Implement validated CSV import/export and JSON backup/restore in Settings.
 - [x] Test CRUD, persistence, validation, sorting, filtering, duplicate detection, rollback and undo.
 - [x] Add guided CSV column mapping, normalization, duplicate review, selected/filtered exports, activity export and template.
@@ -37,10 +37,11 @@
 
 ## Milestone 4 — Optional AI assistance
 
-- [ ] Design an opt-in adapter for explicitly selected job or email content.
-- [ ] Validate AI responses and preserve generated content separately.
-- [ ] Support transient credentials and handle provider errors.
-- [ ] Maintain full credential-free core workflows.
+- [x] Implement opt-in OpenRouter adapter for explicitly selected job advertisement text; verify free models and local fallback.
+- [x] Add independent local/AI extraction and disabled/local/AI summarisation, with evidence and original-source preservation.
+- [x] Validate AI responses and preserve generated content separately.
+- [x] Support transient credentials and handle provider errors, cancellation and timeouts.
+- [x] Maintain full credential-free core workflows and test all processing configurations.
 
 ## Milestone 5 — Portfolio release
 

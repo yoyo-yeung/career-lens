@@ -43,8 +43,10 @@ export class ApplicationService {
 
   async create(input: ApplicationInput) {
     const timestamp = new Date().toISOString();
+    const values = applicationInputSchema.parse(input);
     const after = jobApplicationSchema.parse({
-      ...applicationInputSchema.parse(input),
+      ...values,
+      summaryMethod: values.generatedSummary ? values.summaryMethod : undefined,
       id: crypto.randomUUID(),
       createdAt: timestamp,
       updatedAt: timestamp,
@@ -55,8 +57,15 @@ export class ApplicationService {
   }
 
   async edit(before: JobApplication, input: ApplicationInput) {
+    const values = applicationInputSchema.parse(input);
     const after = jobApplicationSchema.parse({
-      ...applicationInputSchema.parse(input),
+      ...values,
+      summaryMethod: values.generatedSummary ? values.summaryMethod : undefined,
+      captureMethod: before.captureMethod ?? input.captureMethod,
+      extractionEvidence: before.extractionEvidence ?? input.extractionEvidence,
+      ...(before.originalDescription !== undefined
+        ? { originalDescription: before.originalDescription }
+        : {}),
       id: before.id,
       createdAt: before.createdAt,
       updatedAt: new Date().toISOString(),

@@ -6,17 +6,17 @@ CareerLens stores application records in IndexedDB on the current browser and or
 
 Settings → Data management exports every application, including soft-deleted records, or downloads a blank template. The Applications toolbar exports the current filtered result or all explicitly selected active records, including selections hidden by a filter. Activity history has its own CSV download.
 
-CareerLens CSV format version 1 uses UTF-8 with a byte-order mark, comma delimiters, a header row, CRLF record separators and standard CSV quoting. A multiline cell retains its embedded line breaks. Quotes within quoted cells are doubled. Unicode characters require no transliteration. The stable column order is:
+CareerLens CSV format version 2 uses UTF-8 with a byte-order mark, comma delimiters, a header row, CRLF record separators and standard CSV quoting. A multiline cell retains its embedded line breaks. Quotes within quoted cells are doubled. Unicode characters require no transliteration. The stable column order is:
 
 ```text
-careerlensCsvVersion,id,company,jobTitle,jobUrl,jobReference,originalDescription,generatedSummary,salaryMin,salaryMax,salaryCurrency,salaryPeriod,expectedSalary,location,workingArrangement,employmentType,experienceLevel,requiredSkills,desirableSkills,visaSponsorship,applicationSource,deadline,dateApplied,status,cvVersion,recruiterContact,followUpDate,notes,tags,createdAt,updatedAt,deletedAt,fictional
+careerlensCsvVersion,id,company,jobTitle,jobUrl,jobReference,originalDescription,generatedSummary,salaryMin,salaryMax,salaryCurrency,salaryPeriod,expectedSalary,location,workingArrangement,employmentType,experienceLevel,requiredSkills,desirableSkills,visaSponsorship,applicationSource,deadline,dateApplied,status,cvVersion,recruiterContact,followUpDate,notes,tags,createdAt,updatedAt,deletedAt,fictional,captureMethod,extractionEvidence,summaryMethod
 ```
 
 | Field type              | Format                                                                                                                       |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Version                 | `1` on exported rows; blank on manually filled template rows                                                                 |
+| Version                 | `2` on exported rows; version 1 imports remain supported; blank on manually filled template rows                             |
 | Text                    | Unicode text, quoted automatically where needed                                                                              |
-| Lists                   | JSON arrays of strings for requiredSkills, desirableSkills and tags                                                          |
+| Lists                   | JSON arrays of strings for requiredSkills, desirableSkills and tags; JSON array of evidence objects for extractionEvidence   |
 | Salaries                | Nonnegative numbers; blank if unknown                                                                                        |
 | Currency                | Three uppercase letters, e.g. GBP                                                                                            |
 | Salary period           | Hourly, Daily, Weekly, Monthly, Annual                                                                                       |
@@ -49,9 +49,9 @@ Updates affect only explicitly supplied nonblank mutable fields. Unmapped and bl
 JSON is the full-fidelity migration format. Version 2 includes the following top-level fields:
 
 - `version`: 2.
-- `applications`: all validated application records, including source descriptions, summaries, CV version labels, salaries, notes, tags, follow-ups and deletion timestamps.
+- `applications`: all validated application records, including source descriptions, summaries, CV version labels, salaries, notes, tags, follow-ups, capture evidence, summary method and deletion timestamps.
 - `activities`: every application activity, linked by application ID.
-- `preferences`: theme, backup reminder interval, last backup date and reminder start date.
+- `preferences`: theme, backup reminder interval, last backup date, reminder start date, AI enablement, free-model selection and extraction/summarisation defaults.
 - `emailMatches`: permitted match metadata (ID, application ID, match time, decision and optional confidence). Email integration is still planned; the format can carry these records without mailbox contents.
 
 Version 1 backups (applications and activities only) remain supported. Future unsupported versions, duplicate IDs, invalid fields and orphaned activity or match references are rejected before mutation. Schema allowlists exclude unrecognized properties, including credentials, OAuth tokens, passwords, raw mailbox contents and authentication state. Free-text fields are intentionally preserved, so avoid entering secrets in descriptions or notes.

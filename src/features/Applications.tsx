@@ -1,3 +1,5 @@
+import JobCapture, { SummaryControls } from './JobCapture';
+import { extractedFieldsSchema } from '../domain/jobs/source';
 import { exportCsv } from '../domain/portability';
 import { download } from './download';
 import {
@@ -131,6 +133,73 @@ function ApplicationForm({
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const [confirmedDuplicate, setConfirmedDuplicate] = useState(false);
+  const [draft, setDraft] = useState<ApplicationInput | undefined>(record);
+  const [revision, setRevision] = useState(0);
+  const [summary, setSummary] = useState(record?.generatedSummary ?? '');
+  const [summaryMethod, setSummaryMethod] = useState<
+    JobApplication['summaryMethod']
+  >(record?.summaryMethod);
+  const formRef = useRef<HTMLFormElement>(null);
+  const preservedSource =
+    (draft?.captureMethod || record) && draft?.originalDescription !== undefined
+      ? draft.originalDescription
+      : undefined;
+  function currentSource() {
+    return (
+      preservedSource ??
+      String(
+        formRef.current
+          ? (new FormData(formRef.current).get('originalDescription') ?? '')
+          : '',
+      )
+    );
+  }
+  function currentFields() {
+    const values = formRef.current
+      ? Object.fromEntries(new FormData(formRef.current))
+      : {};
+    const fields = extractedFieldsSchema.safeParse({
+      company:
+        typeof values.company === 'string' && values.company.trim()
+          ? values.company
+          : undefined,
+      jobTitle:
+        typeof values.jobTitle === 'string' && values.jobTitle.trim()
+          ? values.jobTitle
+          : undefined,
+      location:
+        typeof values.location === 'string' ? values.location : undefined,
+      workingArrangement: values.workingArrangement || undefined,
+      employmentType:
+        typeof values.employmentType === 'string'
+          ? values.employmentType
+          : undefined,
+      requiredSkills:
+        typeof values.requiredSkills === 'string'
+          ? values.requiredSkills
+              .split(',')
+              .map((value) => value.trim())
+              .filter(Boolean)
+          : undefined,
+      desirableSkills:
+        typeof values.desirableSkills === 'string'
+          ? values.desirableSkills
+              .split(',')
+              .map((value) => value.trim())
+              .filter(Boolean)
+          : undefined,
+    });
+    return fields.success ? fields.data : {};
+  }
+  function updateSummary(
+    value: string | undefined,
+    method?: JobApplication['summaryMethod'],
+  ) {
+    setSummary(value ?? '');
+    setSummaryMethod(method);
+    setConfirmedDuplicate(false);
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -141,11 +210,28 @@ function ApplicationForm({
     for (const [key, , type] of textFields)
       if (type === 'number' && input[key] !== undefined)
         input[key] = Number(input[key]);
-    for (const [key] of multiFields)
-      input[key] = String(input[key] ?? '')
-        .split(',')
-        .map((value) => value.trim())
-        .filter(Boolean);
+    for (const [key] of multiFields) {
+      const raw = String(input[key] ?? '');
+      input[key] =
+        raw === draft?.[key]?.join(', ')
+          ? draft[key]
+          : raw
+              .split(',')
+              .map((value) => value.trim())
+              .filter(Boolean);
+    }
+    if (preservedSource !== undefined)
+      input.originalDescription = preservedSource;
+    if (draft?.captureMethod) input.captureMethod = draft.captureMethod;
+    else if (!record) input.captureMethod = 'manual';
+    if (draft?.extractionEvidence)
+      input.extractionEvidence = draft.extractionEvidence;
+    if (summary.trim()) {
+      input.generatedSummary = summary;
+      if (summaryMethod) input.summaryMethod = summaryMethod;
+    } else {
+      delete input.generatedSummary;
+    }
     if (typeof input.salaryCurrency === 'string')
       input.salaryCurrency = input.salaryCurrency.toUpperCase();
     const validated = applicationInputSchema.safeParse(input);
@@ -181,7 +267,19 @@ function ApplicationForm({
       title={record ? 'Edit application' : 'New application'}
       close={close}
     >
+      {!record && (
+        <JobCapture
+          onCapture={({ draft: captured }) => {
+            setDraft(captured);
+            setRevision((previous) => previous + 1);
+            updateSummary(captured.generatedSummary, captured.summaryMethod);
+            setError('');
+          }}
+        />
+      )}
       <form
+        key={revision}
+        ref={formRef}
         className="application-form"
         onSubmit={submit}
         onChange={() => {
@@ -189,23 +287,27 @@ function ApplicationForm({
           setError('');
         }}
       >
+        <p className="capture-hint">
+          Company and job title are required to save. Use Unknown if the
+          advertisement does not identify them.
+        </p>
         <div className="form-grid">
           <label>
             Company{' '}
             <input
               name="company"
               required
-              defaultValue={record?.company}
+              defaultValue={draft?.company}
               autoFocus
             />
           </label>
           <label>
             Job title{' '}
-            <input name="jobTitle" required defaultValue={record?.jobTitle} />
+            <input name="jobTitle" required defaultValue={draft?.jobTitle} />
           </label>
           <label>
             Status{' '}
-            <select name="status" defaultValue={record?.status ?? 'Saved'}>
+            <select name="status" defaultValue={draft?.status ?? 'Saved'}>
               {statuses.map((status) => (
                 <option key={status}>{status}</option>
               ))}
@@ -215,7 +317,7 @@ function ApplicationForm({
             Working arrangement{' '}
             <select
               name="workingArrangement"
-              defaultValue={record?.workingArrangement ?? ''}
+              defaultValue={draft?.workingArrangement ?? ''}
             >
               <option value="">Unknown</option>
               {['On-site', 'Hybrid', 'Remote'].map((value) => (
@@ -229,7 +331,7 @@ function ApplicationForm({
               <input
                 name={key}
                 type={type}
-                defaultValue={record?.[key]}
+                defaultValue={draft?.[key]}
                 {...(type === 'number' ? { min: 0, step: 'any' } : {})}
               />
             </label>
@@ -238,7 +340,7 @@ function ApplicationForm({
             Salary period{' '}
             <select
               name="salaryPeriod"
-              defaultValue={record?.salaryPeriod ?? ''}
+              defaultValue={draft?.salaryPeriod ?? ''}
             >
               <option value="">Unknown</option>
               {['Hourly', 'Daily', 'Weekly', 'Monthly', 'Annual'].map(
@@ -251,16 +353,43 @@ function ApplicationForm({
           {multiFields.map(([key, label]) => (
             <label key={key}>
               {label} (comma-separated)
-              <input name={key} defaultValue={record?.[key].join(', ')} />
+              <input name={key} defaultValue={draft?.[key]?.join(', ')} />
             </label>
           ))}
         </div>
-        {longFields.map(([key, label]) => (
-          <label key={key}>
-            {label}
-            <textarea name={key} rows={4} defaultValue={record?.[key]} />
-          </label>
-        ))}
+        <label>
+          Original job description
+          <textarea
+            name="originalDescription"
+            rows={5}
+            defaultValue={draft?.originalDescription}
+            readOnly={preservedSource !== undefined}
+          />
+        </label>
+        <label>
+          Generated summary
+          <textarea
+            name="generatedSummary"
+            rows={4}
+            value={summary}
+            onChange={(event) =>
+              updateSummary(
+                event.target.value,
+                event.target.value.trim() ? 'manual' : undefined,
+              )
+            }
+          />
+        </label>
+        <SummaryControls
+          source={currentSource}
+          fields={currentFields}
+          onSummary={updateSummary}
+          disabled={pending}
+        />
+        <label>
+          Notes
+          <textarea name="notes" rows={4} defaultValue={draft?.notes} />
+        </label>
         {error && (
           <p role="alert" className="error-message">
             {error}
@@ -380,6 +509,36 @@ function Details({
             <p className="preserved-text">{record[key] || 'None provided'}</p>
           </section>
         ))}
+        {record.captureMethod && (
+          <section className="detail-section">
+            <h3>Capture provenance</h3>
+            <p>
+              Method: {record.captureMethod}
+              {record.summaryMethod
+                ? ' · Summary: ' + record.summaryMethod
+                : ''}
+            </p>
+            {record.extractionEvidence?.length ? (
+              <details>
+                <summary>Review original extraction evidence</summary>
+                <dl className="detail-grid">
+                  {record.extractionEvidence.map((item, index) => (
+                    <div key={index}>
+                      <dt>
+                        {item.field} · {item.provider}
+                        {item.uncertain ? ' · uncertain' : ''}
+                      </dt>
+                      <dd>
+                        {item.value}
+                        <p className="preserved-text">{item.evidence}</p>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+            ) : null}
+          </section>
+        )}
         <section className="detail-section">
           <h3>Activity history</h3>
           <ol className="timeline">

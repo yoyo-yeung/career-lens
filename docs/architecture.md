@@ -12,7 +12,7 @@ CareerLens is a static React single-page application with a relative Vite base p
 | State (`src/state/`)             | Zustand navigation and transient workspace state                                                  |
 | Domain (`src/domain/`)           | Zod schemas, application service, search, filtering, sorting, duplicate detection and portability |
 | Persistence (`src/persistence/`) | Repository interface, Dexie implementation, migrations and atomic writes                          |
-| Integrations (planned)           | Optional email and AI adapters behind explicit user actions                                       |
+| Integrations                     | OpenRouter job adapter and planned email integration behind explicit user actions                 |
 
 ## Data model and history
 
@@ -28,15 +28,15 @@ The application uses the namespaced `careerlens-db` IndexedDB database and migra
 
 Database version 1 establishes the applications and activities tables. Version 2 adds preferences and email matching metadata without modifying or deleting existing records. Preserve released schema declarations when adding subsequent versions. Add a new Dexie version with a transactional upgrade callback for data transformations, validate transformed records, and test upgrades against existing data. Storage errors are shown to the user, and transactions roll back incomplete writes.
 
-JSON backup version 2 contains all records (including deleted records), activity history, preferences and permitted email matching metadata. Version 1 remains readable. Restore offers a non-overwriting merge or explicitly confirmed replace in one transaction. CSV format version 1 supports stable field headers, aliases, explicit mappings, preview, validation and duplicate review. CSV export neutralizes spreadsheet formulas while native round trips reverse the escape. See [Data portability](data-portability.md) for the complete format and workflows.
+JSON backup version 2 contains all records (including deleted records), activity history, preferences and permitted email matching metadata. Version 1 remains readable. Restore offers a non-overwriting merge or explicitly confirmed replace in one transaction. CSV format version 2 supports stable field headers, aliases, explicit mappings, preview, validation and duplicate review. CSV export neutralizes spreadsheet formulas while native round trips reverse the escape. See [Data portability](data-portability.md) for the complete format and workflows.
 
 ## Input and integrations
 
-Original advertisements can be entered as text. Future capture workflows will accept pasted HTML and supported files, parse them safely and display escaped text. No arbitrary job URL fetching or CORS proxy is required.
+Original advertisements can be entered manually, pasted as text or inert HTML, or imported as JobPosting JSON-LD or versioned extension capture JSON. Structured values take priority over rule-based and optional OpenRouter suggestions. Extraction evidence and summary methods are retained alongside the original source. See [Job extraction](job-extraction.md) for capture formats and processing details.
 
 Email updates will use user-supplied messages. Fuse.js will rank possible matches, with uncertain matches awaiting review. Optional direct email integration depends on browser-safe provider access.
 
-Optional AI extraction will operate on explicitly selected content after consent. AI output will pass Zod validation and user review. Credentials remain transient in memory and excluded from persistent records, backups, build assets and source control.
+Optional AI extraction and independently selected summarisation operate on explicitly consented job advertisement text. OpenRouter catalog pricing and availability are verified before free-model requests; local fallback handles provider failures. AI output will pass Zod validation and user review. Credentials remain transient in memory and excluded from persistent records, backups, build assets and source control.
 
 ## Testing
 

@@ -1,7 +1,12 @@
 import { z } from 'zod';
+import { freeModelSchema, summaryModeSchema } from './jobs/captureSchema';
 
 export const preferencesSchema = z.object({
   theme: z.enum(['light', 'dark']).default('light'),
+  aiEnabled: z.boolean().default(false),
+  aiExtraction: z.boolean().default(false),
+  summaryMode: summaryModeSchema.default('disabled'),
+  openRouterModel: freeModelSchema.default('openrouter/free'),
   backupReminderDays: z
     .union([z.literal(0), z.literal(7), z.literal(30), z.literal(90)])
     .default(30),

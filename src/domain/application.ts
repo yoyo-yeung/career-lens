@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import {
+  captureMethodSchema,
+  extractionEvidenceSchema,
+} from './jobs/captureSchema';
 
 export const statuses = [
   'Saved',
@@ -38,6 +42,9 @@ export const applicationFieldsSchema = z.object({
   jobReference: optionalText,
   originalDescription: z.string().optional(),
   generatedSummary: optionalText,
+  summaryMethod: z.enum(['local', 'ai', 'manual']).optional(),
+  captureMethod: captureMethodSchema.optional(),
+  extractionEvidence: z.array(extractionEvidenceSchema).optional(),
   salaryMin: amount,
   salaryMax: amount,
   salaryCurrency: z

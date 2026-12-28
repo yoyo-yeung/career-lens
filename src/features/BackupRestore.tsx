@@ -152,7 +152,8 @@ export default function BackupRestore({
                 checked={usePreferences}
                 onChange={(event) => setUsePreferences(event.target.checked)}
               />{' '}
-              Also restore theme, backup reminders and last backup date
+              Also restore theme, backup reminders, AI preferences and last
+              backup date
             </label>
           )}
         </>

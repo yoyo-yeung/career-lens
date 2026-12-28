@@ -8,7 +8,7 @@ CareerLens supports credential-free application tracking with a sortable table a
 
 Open Applications to add a job or load explicitly labelled fictional examples. Select a role to view its details and activity history. Settings provides guided CSV import with mapping, validation and duplicate review, all-record and activity exports, a blank template, versioned JSON merge or explicitly confirmed replace restoration, backup reminders and demo data loading. Export filtered or selected records from Applications. See [Data portability](docs/data-portability.md) for formats and restoration behavior. Undo is available for the latest tracker change during the current visit to Applications.
 
-Email processing, automated advertisement extraction, analytics and optional AI integrations remain planned.
+Capture advertisements manually, from pasted text or HTML, JobPosting JSON-LD, or a browser extension payload. Local extraction and optional OpenRouter processing provide editable suggestions and independently optional summaries. See [Job extraction](docs/job-extraction.md). Email processing and analytics remain planned.
 
 ## Getting started
 

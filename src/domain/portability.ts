@@ -62,7 +62,7 @@ export function parseBackup(text: string): Backup {
   return backupSchema.parse(value);
 }
 
-// Version 1 CSV columns are deliberately explicit and ordered.
+// Version 2 appends capture provenance and summary method to the version 1 columns.
 export const csvFields = [
   'id',
   'company',
@@ -96,6 +96,9 @@ export const csvFields = [
   'updatedAt',
   'deletedAt',
   'fictional',
+  'captureMethod',
+  'extractionEvidence',
+  'summaryMethod',
 ] as const satisfies readonly (keyof JobApplication)[];
 export type CsvField = (typeof csvFields)[number];
 const versionField = 'careerlensCsvVersion';
@@ -126,7 +129,7 @@ export function exportCsv(records: JobApplication[]) {
         fields: [versionField, ...csvFields],
         data: records.map((record) => {
           const safe = jobApplicationSchema.parse(record);
-          return ['1', ...csvFields.map((key) => cell(safe[key]))];
+          return ['2', ...csvFields.map((key) => cell(safe[key]))];
         }),
       },
       csvOptions,
@@ -244,13 +247,20 @@ export function suggestMapping(columns: string[]): ColumnMapping {
 }
 
 const numericFields: CsvField[] = ['salaryMin', 'salaryMax', 'expectedSalary'];
-const listFields: CsvField[] = ['requiredSkills', 'desirableSkills', 'tags'];
+const listFields: CsvField[] = [
+  'requiredSkills',
+  'desirableSkills',
+  'tags',
+  'extractionEvidence',
+];
 const dateFields: CsvField[] = ['deadline', 'dateApplied', 'followUpDate'];
 const timestampFields: CsvField[] = ['createdAt', 'updatedAt', 'deletedAt'];
 const canonicalEnums: Partial<Record<CsvField, string[]>> = {
   status: [...statuses],
   salaryPeriod: ['Hourly', 'Daily', 'Weekly', 'Monthly', 'Annual'],
   workingArrangement: ['On-site', 'Hybrid', 'Remote'],
+  captureMethod: ['manual', 'paste', 'json-ld', 'extension'],
+  summaryMethod: ['local', 'ai', 'manual'],
 };
 const enumAliases: Partial<Record<CsvField, Record<string, string>>> = {
   status: {
@@ -352,7 +362,7 @@ export function normalizeCsvRows(
     const errors: string[] = [];
     const separateId = crypto.randomUUID();
     const version = row[versionIndex];
-    if (version && version !== '1')
+    if (version && version !== '1' && version !== '2')
       errors.push('Unsupported CareerLens CSV version.');
     if (row.length !== document.columns.length)
       errors.push('Number of cells differs from the header.');
@@ -364,7 +374,7 @@ export function normalizeCsvRows(
       let raw = row[column];
       if (raw === undefined || raw === '') continue;
       if (
-        version === '1' &&
+        (version === '1' || version === '2') &&
         raw.startsWith("'") &&
         formulaRisk.test(raw.slice(1))
       )

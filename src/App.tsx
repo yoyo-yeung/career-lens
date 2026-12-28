@@ -1,3 +1,4 @@
+import AiSettings from './features/AiSettings';
 import { useEffect, useState } from 'react';
 import { repository, storageMessage } from './features/applicationContext';
 import { useWorkspacePreferences } from './features/useWorkspacePreferences';
@@ -124,9 +125,7 @@ function SettingsPage() {
           <ShieldCheck size={23} aria-hidden="true" />
         </div>
         <h2>Optional integrations</h2>
-        <p>
-          CareerLens currently requires no account, API key or email connection.
-        </p>
+        <AiSettings />
       </section>
     </>
   );
