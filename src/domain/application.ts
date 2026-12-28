@@ -26,8 +26,14 @@ const url = z
   .optional();
 
 export const applicationFieldsSchema = z.object({
-  company: z.string().trim().min(1, 'Company is required'),
-  jobTitle: z.string().trim().min(1, 'Job title is required'),
+  company: z
+    .string({ required_error: 'Company is required' })
+    .trim()
+    .min(1, 'Company is required'),
+  jobTitle: z
+    .string({ required_error: 'Job title is required' })
+    .trim()
+    .min(1, 'Job title is required'),
   jobUrl: url,
   jobReference: optionalText,
   originalDescription: z.string().optional(),

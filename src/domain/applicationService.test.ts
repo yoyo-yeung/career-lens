@@ -205,7 +205,7 @@ describe('local application tracking', () => {
     expect(
       await repository.importRecords(backup.applications, backup.activities),
     ).toBe(0);
-    expect(backupSchema.safeParse({ version: 2, ...snapshot }).success).toBe(
+    expect(backupSchema.safeParse({ version: 99, ...snapshot }).success).toBe(
       false,
     );
     expect(exportCsv(snapshot.applications)).toContain("'=1+1");

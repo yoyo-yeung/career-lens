@@ -6,7 +6,7 @@ CareerLens is a local-first job application management assistant for tracking op
 
 CareerLens supports credential-free application tracking with a sortable table and Kanban board, search and filters, status history, notes, tags, follow-up dates, duplicate warnings, bulk status changes and undo. Records stay in IndexedDB across refreshes. Light and dark themes and responsive layouts are available.
 
-Open Applications to add a job or load explicitly labelled fictional examples. Select a role to view its details and activity history. Settings provides CSV import/export, JSON backup/restore and demo data loading. JSON restoration adds absent IDs while preserving existing records. CSV imports require `company` and `jobTitle` headers; use an exported CSV as a template. Undo is available for the latest tracker change during the current visit to Applications.
+Open Applications to add a job or load explicitly labelled fictional examples. Select a role to view its details and activity history. Settings provides guided CSV import with mapping, validation and duplicate review, all-record and activity exports, a blank template, versioned JSON merge or explicitly confirmed replace restoration, backup reminders and demo data loading. Export filtered or selected records from Applications. See [Data portability](docs/data-portability.md) for formats and restoration behavior. Undo is available for the latest tracker change during the current visit to Applications.
 
 Email processing, automated advertisement extraction, analytics and optional AI integrations remain planned.
 

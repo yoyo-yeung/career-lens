@@ -24,11 +24,11 @@ Fictional demo records have stable, reserved IDs and explicit labels. Repeated l
 
 ## Local storage and migration
 
-The application uses the namespaced `careerlens-db` IndexedDB database and the `careerlens:theme` local storage key. GitHub Pages repository paths on the same origin share browser storage access; namespacing prevents accidental collisions.
+The application uses the namespaced `careerlens-db` IndexedDB database and migrates the legacy `careerlens:theme` local storage preference into IndexedDB. GitHub Pages repository paths on the same origin share browser storage access; namespacing prevents accidental collisions.
 
-Database version 1 establishes the applications and activities tables. Preserve released schema declarations when adding subsequent versions. Add a new Dexie version with a transactional upgrade callback for data transformations, validate transformed records, and test upgrades against existing data. Never delete or reset the database to resolve an upgrade or storage failure. Storage errors are shown to the user, and transactions roll back incomplete writes.
+Database version 1 establishes the applications and activities tables. Version 2 adds preferences and email matching metadata without modifying or deleting existing records. Preserve released schema declarations when adding subsequent versions. Add a new Dexie version with a transactional upgrade callback for data transformations, validate transformed records, and test upgrades against existing data. Storage errors are shown to the user, and transactions roll back incomplete writes.
 
-JSON backup version 1 contains all records (including deleted records) and activity history. Restore validates the complete backup before writing, rejects malformed references or duplicate IDs, and adds only previously absent application IDs. CSV uses the exported application field names as headers, validates rows before writing and skips potential duplicates. CSV exports active records and neutralizes spreadsheet formula-like values. Use JSON for full-fidelity backup and history recovery. Browser storage can be cleared or evicted, so downloadable backups remain important.
+JSON backup version 2 contains all records (including deleted records), activity history, preferences and permitted email matching metadata. Version 1 remains readable. Restore offers a non-overwriting merge or explicitly confirmed replace in one transaction. CSV format version 1 supports stable field headers, aliases, explicit mappings, preview, validation and duplicate review. CSV export neutralizes spreadsheet formulas while native round trips reverse the escape. See [Data portability](data-portability.md) for the complete format and workflows.
 
 ## Input and integrations
 

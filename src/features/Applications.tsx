@@ -1,3 +1,5 @@
+import { exportCsv } from '../domain/portability';
+import { download } from './download';
 import {
   useEffect,
   useRef,
@@ -485,6 +487,9 @@ export default function Applications() {
     true,
   ).length;
   const checked = visible.filter((record) => selected.includes(record.id));
+  const selectedRecords = records.filter(
+    (record) => !record.deletedAt && selected.includes(record.id),
+  );
   async function run(
     action: () => Promise<UndoReceipt | void>,
     success: string,
@@ -606,6 +611,34 @@ export default function Applications() {
           <span>
             {visible.length} of {count} applications
           </span>
+          <div className="inline-actions">
+            <button
+              className="secondary-button"
+              disabled={loading || !visible.length}
+              onClick={() =>
+                download(
+                  'careerlens-filtered.csv',
+                  exportCsv(visible),
+                  'text/csv;charset=utf-8',
+                )
+              }
+            >
+              Export filtered
+            </button>
+            <button
+              className="secondary-button"
+              disabled={loading || !selectedRecords.length}
+              onClick={() =>
+                download(
+                  'careerlens-selected.csv',
+                  exportCsv(selectedRecords),
+                  'text/csv;charset=utf-8',
+                )
+              }
+            >
+              Export selected
+            </button>
+          </div>
           {checked.length > 0 && (
             <div className="inline-actions">
               <span>{checked.length} selected</span>

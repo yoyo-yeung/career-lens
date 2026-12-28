@@ -17,7 +17,10 @@
 - [ ] Support pasted text and HTML with safe extraction and review.
 - [x] Implement validated CSV import/export and JSON backup/restore in Settings.
 - [x] Test CRUD, persistence, validation, sorting, filtering, duplicate detection, rollback and undo.
-- [ ] Test future schema migrations and expand import conflict review.
+- [x] Add guided CSV column mapping, normalization, duplicate review, selected/filtered exports, activity export and template.
+- [x] Add versioned JSON merge and replace restoration, portable preferences and permitted email match metadata, backup reminders, and transactional recovery tests.
+- [x] Test the additive database migration and complete CSV/JSON round trips.
+- [ ] Test future migrations as the data model evolves.
 
 ## Milestone 2 — Email updates
 

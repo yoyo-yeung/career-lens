@@ -1,7 +1,24 @@
 import { ApplicationService } from '../domain/applicationService';
+import { preferencesSchema } from '../domain/preferences';
 import { IndexedDBApplicationRepository } from '../persistence/applicationRepository';
 
-export const repository = new IndexedDBApplicationRepository();
+function legacyTheme() {
+  try {
+    return localStorage.getItem('careerlens:theme') === 'dark'
+      ? 'dark'
+      : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+export const defaultPreferences = preferencesSchema.parse({
+  theme: legacyTheme(),
+});
+export const repository = new IndexedDBApplicationRepository(
+  undefined,
+  defaultPreferences,
+);
 export const service = new ApplicationService(repository);
 
 export function storageMessage(error: unknown) {

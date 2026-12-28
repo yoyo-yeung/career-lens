@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { repository, storageMessage } from './features/applicationContext';
+import { useWorkspacePreferences } from './features/useWorkspacePreferences';
+import { backupReminderDue } from './domain/preferences';
 import Applications from './features/Applications';
 import DataManagement from './features/DataManagement';
 import {
@@ -131,21 +134,28 @@ function SettingsPage() {
 
 export default function App() {
   const { section, navigate } = useNavigation();
-  const [dark, setDark] = useState(() => {
-    try {
-      return localStorage.getItem('careerlens:theme') === 'dark';
-    } catch {
-      return false;
-    }
-  });
+  const { preferences, error: preferenceError } = useWorkspacePreferences();
+  const [workspaceError, setWorkspaceError] = useState('');
+  const [now, setNow] = useState(() => new Date());
+  const dark = preferences.theme === 'dark';
   useEffect(() => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    repository
+      .initialisePreferences()
+      .catch((error) => setWorkspaceError(storageMessage(error)));
+    const timer = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = preferences.theme;
+  }, [preferences.theme]);
+  async function toggleTheme() {
     try {
-      localStorage.setItem('careerlens:theme', dark ? 'dark' : 'light');
-    } catch {
-      /* Theme remains usable without storage. */
+      await repository.updatePreferences({ theme: dark ? 'light' : 'dark' });
+      setWorkspaceError('');
+    } catch (error) {
+      setWorkspaceError(storageMessage(error));
     }
-  }, [dark]);
+  }
 
   return (
     <div className="app-shell">
@@ -180,7 +190,7 @@ export default function App() {
         </nav>
         <button
           className="nav-item theme-button"
-          onClick={() => setDark(!dark)}
+          onClick={() => void toggleTheme()}
         >
           {dark ? <Sun size={19} /> : <Moon size={19} />}{' '}
           {dark ? 'Light theme' : 'Dark theme'}
@@ -190,6 +200,23 @@ export default function App() {
         </div>
       </aside>
       <main id="main-content" className="main-content" tabIndex={-1}>
+        {(workspaceError || preferenceError) && (
+          <p role="alert" className="error-message">
+            {workspaceError || preferenceError}
+          </p>
+        )}
+        {backupReminderDue(preferences, now) && section !== 'settings' && (
+          <div className="backup-reminder">
+            <Database size={18} />
+            <span>Your workspace is due for a JSON backup.</span>
+            <button
+              className="secondary-button"
+              onClick={() => navigate('settings')}
+            >
+              Back up now
+            </button>
+          </div>
+        )}
         {section === 'dashboard' ? (
           <Dashboard navigate={navigate} />
         ) : section === 'applications' ? (
