@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Software Engineer | Fictional Lantern Lab</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Person",
+            "name": "Unrelated Private Person",
+            "email": "private@example.test",
+            "apiKey": "fixture-secret"
+          },
+          {
+            "@type": "JobPosting",
+            "title": "Software Engineer",
+            "hiringOrganization": {
+              "name": "Fictional Lantern Lab",
+              "email": "private@example.test",
+              "password": "fixture-password"
+            },
+            "identifier": { "value": "LL-100" },
+            "description": "<p>Build accessible software.</p><p>Required skills: TypeScript, React</p><script>window.__injected = true;<\/script><p>API key: fixture-secret</p>",
+            "jobLocation": {
+              "address": { "addressLocality": "London", "addressCountry": "UK" }
+            },
+            "jobLocationType": "TELECOMMUTE",
+            "baseSalary": {
+              "currency": "GBP",
+              "value": {
+                "minValue": 45000,
+                "maxValue": 55000,
+                "unitText": "YEAR"
+              }
+            },
+            "url": "https://example.test/job?token=fixture-secret",
+            "oauthToken": "fixture-secret"
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <nav>Account: Private profile</nav>
+    <main>
+      <article itemscope itemtype="https://schema.org/JobPosting">
+        <h1>Software Engineer</h1>
+        <div itemprop="description">
+          <p>Company: Fictional Lantern Lab</p>
+          <p>Job title: Software Engineer</p>
+          <p>Build accessible software.</p>
+          <p>Required skills: TypeScript, React</p>
+          <p style="display: none">Hidden private content</p>
+          <p hidden>Hidden secret</p>
+          <p>Authorization: Bearer fixture-secret</p>
+          <p>Contact candidate@example.test</p>
+          <form>
+            <input type="password" value="fixture-password" /><textarea>
+Applicant draft private data</textarea>
+          </form>
+        </div>
+      </article>
+      <aside>Unrelated recommendations</aside>
+    </main>
+    <footer>Unrelated footer</footer>
+  </body>
+</html>

@@ -15,6 +15,7 @@
 - [x] Build application table, Kanban board, manual capture, detail, edit, history, search and filters.
 - [x] Add follow-ups, notes, tags, duplicate warnings, bulk updates and undo.
 - [x] Support pasted text and HTML, JobPosting JSON-LD and versioned extension captures with safe extraction and review.
+- [x] Build the optional Manifest V3 Chrome/Edge extension with active-tab capture, preview, clipboard and JSON file transfer, and synthetic fixture tests.
 - [x] Implement validated CSV import/export and JSON backup/restore in Settings.
 - [x] Test CRUD, persistence, validation, sorting, filtering, duplicate detection, rollback and undo.
 - [x] Add guided CSV column mapping, normalization, duplicate review, selected/filtered exports, activity export and template.

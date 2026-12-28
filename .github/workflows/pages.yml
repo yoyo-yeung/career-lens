@@ -28,6 +28,8 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:extension
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

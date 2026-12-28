@@ -32,7 +32,7 @@ JSON backup version 2 contains all records (including deleted records), activity
 
 ## Input and integrations
 
-Original advertisements can be entered manually, pasted as text or inert HTML, or imported as JobPosting JSON-LD or versioned extension capture JSON. Structured values take priority over rule-based and optional OpenRouter suggestions. Extraction evidence and summary methods are retained alongside the original source. See [Job extraction](job-extraction.md) for capture formats and processing details.
+Original advertisements can be entered manually, pasted as text or inert HTML, or imported as JobPosting JSON-LD or versioned extension capture JSON. Structured values take priority over rule-based and optional OpenRouter suggestions. Extraction evidence and summary methods are retained alongside the original source. The optional Manifest V3 extension in `extension/` uses a one-shot isolated active-tab script and transfers allowlisted, validated JSON via clipboard or local file. The extension and website are separate static builds with separate origins and no shared database. See [Job extraction](job-extraction.md) and the [browser extension guide](browser-extension.md) for capture formats and installation.
 
 Email updates will use user-supplied messages. Fuse.js will rank possible matches, with uncertain matches awaiting review. Optional direct email integration depends on browser-safe provider access.
 

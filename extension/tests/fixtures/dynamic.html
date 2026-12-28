@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fictional dynamic vacancy</title>
+  </head>
+  <body>
+    <main id="content"><p>Loading vacancy…</p></main>
+    <button id="render" type="button">Render vacancy</button>
+    <script>
+      document.getElementById('render').addEventListener('click', () => {
+        const section = document.createElement('section');
+        section.id = 'job-description';
+        section.textContent =
+          'Job title: Analyst\nCompany: Fictional Dynamic Co\nLocation: Leeds';
+        document.getElementById('content').replaceChildren(section);
+      });
+    </script>
+  </body>
+</html>

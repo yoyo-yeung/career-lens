@@ -17,7 +17,7 @@ The paste method also includes clearly labelled fictional advertisements for pub
 
 ## Browser extension payload
 
-CareerLens accepts version 1 of the following JSON contract. The extension gathers these values from the page the user is viewing and exports or copies the JSON for the user to import. Automatic extension installation and browser-to-app messaging are separate concerns.
+CareerLens accepts version 1 of the following JSON contract. The optional Chrome/Edge extension gathers these values from the page the user is viewing and exports or copies the JSON for the user to import. Build and install it using the [browser extension guide](browser-extension.md).
 
 ```json
 {
@@ -41,7 +41,7 @@ CareerLens accepts version 1 of the following JSON contract. The extension gathe
 }
 ```
 
-The type and version are required. The optional source marker, when present, must be job-advertisement. At least one of description (or text), jobPosting or fields is required. The jobPosting value may contain a single JobPosting in an array or graph. The optional fields object accepts the extraction field names and their domain types. Unknown properties are ignored. A user-entered reference URL takes priority over the payload URL. Only the advertisement description and validated field evidence are kept; unrelated payload properties are discarded.
+The type and version are required. The optional source marker, when present, must be job-advertisement. An optional pageTitle identifies the page for reference and does not set the job title. At least one of description (or text), jobPosting or fields is required. The jobPosting value may contain a single JobPosting in an array or graph. The optional fields object accepts the extraction field names and their domain types. Unknown properties are ignored. A user-entered reference URL takes priority over the payload URL. Only the advertisement description and validated field evidence are kept; unrelated payload properties are discarded.
 
 ## Extraction architecture
 

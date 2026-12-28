@@ -177,6 +177,49 @@ export default function JobCapture({
               </select>
             </label>
           )}
+          {method === 'extension' && (
+            <div className="extension-import-hint">
+              <p>
+                Copy capture JSON from the CareerLens browser extension, then
+                paste it here or choose its downloaded JSON file. Review the
+                extracted data before saving.
+              </p>
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={busy}
+                onClick={() => {
+                  setError('');
+                  if (!navigator.clipboard?.readText) {
+                    setError(
+                      'Clipboard access is unavailable. Paste the capture JSON into the text field manually.',
+                    );
+                    return;
+                  }
+                  void navigator.clipboard
+                    .readText()
+                    .then((value) => {
+                      if (!value.trim()) {
+                        setError(
+                          'Clipboard is empty. Copy a capture from the extension first.',
+                        );
+                        return;
+                      }
+                      setRaw(value);
+                      setConsent(false);
+                      setReview(undefined);
+                    })
+                    .catch(() =>
+                      setError(
+                        'Clipboard access was denied. Paste the capture JSON into the text field manually.',
+                      ),
+                    );
+                }}
+              >
+                Paste from clipboard
+              </button>
+            </div>
+          )}
           {method !== 'paste' && (
             <label className="secondary-button file-action">
               Choose JSON file

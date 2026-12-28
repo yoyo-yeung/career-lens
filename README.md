@@ -8,7 +8,7 @@ CareerLens supports credential-free application tracking with a sortable table a
 
 Open Applications to add a job or load explicitly labelled fictional examples. Select a role to view its details and activity history. Settings provides guided CSV import with mapping, validation and duplicate review, all-record and activity exports, a blank template, versioned JSON merge or explicitly confirmed replace restoration, backup reminders and demo data loading. Export filtered or selected records from Applications. See [Data portability](docs/data-portability.md) for formats and restoration behavior. Undo is available for the latest tracker change during the current visit to Applications.
 
-Capture advertisements manually, from pasted text or HTML, JobPosting JSON-LD, or a browser extension payload. Local extraction and optional OpenRouter processing provide editable suggestions and independently optional summaries. See [Job extraction](docs/job-extraction.md). Email processing and analytics remain planned.
+Capture advertisements manually, from pasted text or HTML, JobPosting JSON-LD, or the optional Chrome/Edge browser extension. Build and install it locally with the [browser extension guide](docs/browser-extension.md). Local extraction and optional OpenRouter processing provide editable suggestions and independently optional summaries. See [Job extraction](docs/job-extraction.md). Email processing and analytics remain planned.
 
 ## Getting started
 
@@ -23,18 +23,20 @@ Open the URL printed by Vite. The application requires no credentials.
 
 ## Development commands
 
-| Command                | Purpose                                         |
-| ---------------------- | ----------------------------------------------- |
-| `npm run dev`          | Start Vite development server                   |
-| `npm run build`        | Type-check and build static assets into `dist/` |
-| `npm run preview`      | Preview the production build                    |
-| `npm run typecheck`    | Run TypeScript strict type checking             |
-| `npm run lint`         | Run ESLint                                      |
-| `npm run format`       | Format repository files                         |
-| `npm run format:check` | Check formatting                                |
-| `npm test`             | Run Vitest tests                                |
-| `npm run test:watch`   | Watch unit tests                                |
-| `npm run test:e2e`     | Run Playwright desktop and mobile tests         |
+| Command                   | Purpose                                                         |
+| ------------------------- | --------------------------------------------------------------- |
+| `npm run dev`             | Start Vite development server                                   |
+| `npm run build`           | Type-check and build static assets into `dist/`                 |
+| `npm run preview`         | Preview the production build                                    |
+| `npm run typecheck`       | Run TypeScript strict type checking                             |
+| `npm run lint`            | Run ESLint                                                      |
+| `npm run format`          | Format repository files                                         |
+| `npm run format:check`    | Check formatting                                                |
+| `npm test`                | Run Vitest tests                                                |
+| `npm run test:watch`      | Watch unit tests                                                |
+| `npm run build:extension` | Build the unpacked Chrome/Edge extension into `extension/dist/` |
+| `npm run test:extension`  | Build and test the extension with local browser fixtures        |
+| `npm run test:e2e`        | Run Playwright desktop and mobile tests                         |
 
 Install browsers before the first end-to-end run:
 

@@ -9,6 +9,7 @@ export default tseslint.config(
   {
     ignores: [
       'dist',
+      'extension/dist',
       'coverage',
       'playwright-report',
       'test-results',
@@ -20,7 +21,7 @@ export default tseslint.config(
   {
     files: ['**/*.{ts,tsx}'],
     languageOptions: {
-      globals: { ...globals.browser, ...globals.node },
+      globals: { ...globals.browser, ...globals.node, chrome: 'readonly' },
     },
     plugins: {
       'react-hooks': reactHooks,

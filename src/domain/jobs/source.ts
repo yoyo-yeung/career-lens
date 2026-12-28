@@ -228,16 +228,18 @@ export function findJobPosting(value: unknown): Record<string, unknown> {
     );
   return candidates[0]!;
 }
-const extensionSchema = z.object({
+export const extensionCaptureSchema = z.object({
   type: z.literal('careerlens-job-capture'),
   source: z.literal('job-advertisement').optional(),
   version: z.literal(1),
   url: applicationFieldsSchema.shape.jobUrl,
+  pageTitle: z.string().optional(),
   description: z.string().optional(),
   text: z.string().optional(),
   jobPosting: z.unknown().optional(),
   fields: extractedFieldsSchema.optional(),
 });
+export type ExtensionCapturePayload = z.infer<typeof extensionCaptureSchema>;
 export function parseCapture(
   method: Capture['method'],
   raw: string,
@@ -262,7 +264,7 @@ export function parseCapture(
       explicit: reference ? { jobUrl: reference } : {},
     };
   }
-  const payload = extensionSchema.parse(JSON.parse(raw));
+  const payload = extensionCaptureSchema.parse(JSON.parse(raw));
   const posting =
     payload.jobPosting === undefined
       ? undefined
