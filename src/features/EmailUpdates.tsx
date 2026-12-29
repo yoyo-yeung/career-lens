@@ -14,17 +14,13 @@ import {
 } from '../domain/email/models';
 import { parseEml } from '../domain/email/eml';
 import { statusChangeBlock } from '../domain/email/chronology';
-import {
-  demoEmailActivities,
-  demoEmailApplications,
-  duplicateEmailFixture,
-  emailFixtures,
-} from '../domain/email/fixtures';
+import { duplicateEmailFixture, emailFixtures } from '../domain/email/fixtures';
 import {
   EmailReviewService,
   type EmailReview,
 } from '../domain/email/reviewService';
 import { repository, storageMessage } from './applicationContext';
+import { loadDemoEmailReviews } from './demoData';
 
 const emailService = new EmailReviewService(repository);
 
@@ -252,7 +248,11 @@ function Review({
             >
               <option value="">Choose an application</option>
               {records
-                .filter((record) => !record.deletedAt)
+                .filter(
+                  (record) =>
+                    !record.deletedAt &&
+                    (!update.fictional || record.fictional),
+                )
                 .map((record) => (
                   <option value={record.id} key={record.id}>
                     {applicationLabel(record)}
@@ -488,31 +488,18 @@ export default function EmailUpdates() {
     });
   }
   async function demo() {
-    await repository.importRecords(demoEmailApplications, demoEmailActivities);
-    let added = 0;
-    for (const fixture of emailFixtures.filter(
-      (fixture) => fixture.id !== 'thread-1',
-    )) {
-      const message = fixture.message;
-      const result = await emailService.importMessage(message);
-      if (!result.duplicate) added++;
-      if (result.excerpt)
-        setExcerpts((previous) => ({
-          ...previous,
-          [result.update.id]: result.excerpt!,
-        }));
-      setSubjects((previous) => ({
-        ...previous,
-        [result.update.id]: message.subject ?? '',
-      }));
-    }
-    const duplicate = await emailService.importMessage(
-      duplicateEmailFixture.message,
-    );
+    const {
+      added,
+      subjects: demoSubjects,
+      excerpts: demoExcerpts,
+      duplicate,
+    } = await loadDemoEmailReviews();
+    setSubjects((previous) => ({ ...previous, ...demoSubjects }));
+    setExcerpts((previous) => ({ ...previous, ...demoExcerpts }));
     setSelected(undefined);
     setFilter('pending');
     setMessage(
-      `Loaded ${added} fictional demonstration emails. Duplicate import ${duplicate.duplicate ? 'detected' : 'recorded'}; review the messages to apply any changes.`,
+      `Loaded ${added} fictional demonstration emails. Duplicate import ${duplicate ? 'detected' : 'recorded'}; review the messages to apply any changes.`,
     );
   }
   const visible = updates.filter(

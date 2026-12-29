@@ -9,6 +9,7 @@ import {
   BriefcaseBusiness,
   Bookmark,
   History,
+  FlaskConical,
 } from 'lucide-react';
 import {
   dashboardQueues,
@@ -19,6 +20,7 @@ import { localDate, type JobApplication } from '../domain/application';
 import { useNavigation } from '../state/navigation';
 import { useDashboardSnapshot } from './useWorkspaceSnapshot';
 import { categoryLabels } from '../domain/email/models';
+import { storageMessage } from './applicationContext';
 
 const icons = {
   awaiting: Clock3,
@@ -61,7 +63,34 @@ function rowDetail(
 export default function Dashboard({ now }: { now: Date }) {
   const { snapshot, error } = useDashboardSnapshot();
   const { navigate, openApplications, openEmail } = useNavigation();
-  const [includeFictional, setIncludeFictional] = useState(false);
+  const includeFictional = useNavigation(
+    (state) => state.includeFictionalExamples,
+  );
+  const setIncludeFictional = useNavigation(
+    (state) => state.setIncludeFictionalExamples,
+  );
+  const [loadingDemo, setLoadingDemo] = useState(false);
+  const [demoMessage, setDemoMessage] = useState('');
+  const [demoError, setDemoError] = useState('');
+  async function loadDemo() {
+    setLoadingDemo(true);
+    setDemoMessage('');
+    setDemoError('');
+    try {
+      const { loadDemoWorkspace } = await import('./demoData');
+      const result = await loadDemoWorkspace();
+      setIncludeFictional(true);
+      setDemoMessage(
+        result.applications || result.emails
+          ? `Added ${result.applications} fictional applications and ${result.emails} sample email suggestions.`
+          : 'Fictional examples are already loaded.',
+      );
+    } catch (error) {
+      setDemoError(storageMessage(error));
+    } finally {
+      setLoadingDemo(false);
+    }
+  }
   const today = localDate(now);
   const data = useMemo(
     () =>
@@ -131,6 +160,33 @@ export default function Dashboard({ now }: { now: Date }) {
           Include fictional examples
         </label>
       </div>
+      <section className="panel dashboard-demo" aria-labelledby="demo-heading">
+        <div>
+          <h2 id="demo-heading">Explore with fictional data</h2>
+          <p>
+            Load sample vacancies, timelines and recruitment messages into this
+            browser. Your existing application records are preserved.
+          </p>
+        </div>
+        <button
+          className="secondary-button"
+          disabled={loadingDemo}
+          onClick={() => void loadDemo()}
+        >
+          <FlaskConical size={17} />{' '}
+          {loadingDemo ? 'Loading examples…' : 'Load fictional workspace'}
+        </button>
+      </section>
+      {demoMessage && (
+        <p role="status" className="dashboard-demo-feedback">
+          {demoMessage}
+        </p>
+      )}
+      {demoError && (
+        <p role="alert" className="error-message">
+          {demoError}
+        </p>
+      )}
       {error && (
         <p role="alert" className="error-message">
           {error}

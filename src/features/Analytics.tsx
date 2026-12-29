@@ -617,9 +617,19 @@ function SkillsAnalytics({
 }
 export default function Analytics() {
   const { snapshot, error } = useWorkspaceSnapshot();
-  const [filter, setFilter] = useState<AnalyticsFilter>({
-    includeFictional: false,
-  });
+  const includeFictional = useNavigation(
+    (state) => state.includeFictionalExamples,
+  );
+  const setIncludeFictional = useNavigation(
+    (state) => state.setIncludeFictionalExamples,
+  );
+  const [criteria, setCriteria] = useState<
+    Omit<AnalyticsFilter, 'includeFictional'>
+  >({});
+  const filter = useMemo(
+    () => ({ ...criteria, includeFictional }),
+    [criteria, includeFictional],
+  );
   const outcomes = useMemo(
     () =>
       applicationOutcomes(
@@ -665,7 +675,10 @@ export default function Analytics() {
           <h2>Analytics filters</h2>
           <button
             className="secondary-button"
-            onClick={() => setFilter({ includeFictional: false })}
+            onClick={() => {
+              setCriteria({});
+              setIncludeFictional(false);
+            }}
           >
             Reset filters
           </button>
@@ -677,7 +690,7 @@ export default function Analytics() {
               type="date"
               value={filter.from ?? ''}
               onChange={(event) =>
-                setFilter((previous) => ({
+                setCriteria((previous) => ({
                   ...previous,
                   from: event.target.value,
                 }))
@@ -690,7 +703,7 @@ export default function Analytics() {
               type="date"
               value={filter.to ?? ''}
               onChange={(event) =>
-                setFilter((previous) => ({
+                setCriteria((previous) => ({
                   ...previous,
                   to: event.target.value,
                 }))
@@ -703,7 +716,7 @@ export default function Analytics() {
               <select
                 value={filter[key] ?? ''}
                 onChange={(event) =>
-                  setFilter((previous) => ({
+                  setCriteria((previous) => ({
                     ...previous,
                     [key]: event.target.value,
                   }))
@@ -732,12 +745,7 @@ export default function Analytics() {
           <input
             type="checkbox"
             checked={filter.includeFictional}
-            onChange={(event) =>
-              setFilter((previous) => ({
-                ...previous,
-                includeFictional: event.target.checked,
-              }))
-            }
+            onChange={(event) => setIncludeFictional(event.target.checked)}
           />{' '}
           Include fictional examples
         </label>

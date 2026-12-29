@@ -4,7 +4,7 @@ CareerLens calculates analytics locally from the application records, activity h
 
 ## Scope and cohort
 
-Deleted applications are excluded. Fictional applications and email suggestions are excluded by default on Dashboard and Analytics. Enable **Include fictional examples** to explore demo data. The Applications workspace continues to include explicitly labelled demo records unless filtered out.
+Deleted applications are excluded. Fictional applications and email suggestions are excluded by default on Dashboard and Analytics. Enable **Include fictional examples** to explore demo data. Dashboard and Analytics share this session toggle. The explicit Load fictional workspace action enables it and adds labelled sample vacancies and email suggestions. The Applications workspace continues to include explicitly labelled demo records unless filtered out.
 
 Each application ID is counted once, even if it has several status changes or repeated email updates. All statuses remain available in any order. Analytics filters apply to the selected cohort by submission date, job title, recorded experience level, application source and CV version. With a date filter active, records without a known submission date are excluded. Date ranges are inclusive. Group labels use trimmed, case-insensitive values with an Unknown group for missing information. Group attribution uses the currently stored metadata because previous CV versions, sources and role metadata are not captured by status history.
 

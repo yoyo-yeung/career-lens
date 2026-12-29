@@ -339,6 +339,10 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
               'The selected application is unavailable. Choose another application.',
             );
           before = jobApplicationSchema.parse(stored);
+          if (current.fictional && !before.fictional)
+            throw new Error(
+              'Choose a fictional application for this demo message.',
+            );
           const blocked = statusChangeBlock(
             before,
             await this.activities(before.id),

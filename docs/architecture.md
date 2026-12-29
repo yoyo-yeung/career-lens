@@ -20,7 +20,7 @@ CareerLens is a static React single-page application with a relative Vite base p
 
 `ApplicationActivity` records the application ID, event type, source, description, timestamp and previous/new status when applicable. Creation, editing, status changes, deletion and undo create activity records. The service commits all affected records and events in a single transaction. Optimistic concurrency checks prevent stale edits from replacing newer data. Deletion marks records with a timestamp and retains their history. The latest successful tracker change can be undone from the notification during the current visit to Applications. Undo appends an activity and restores the earlier record state.
 
-Fictional demo records have stable, reserved IDs and explicit labels. Repeated loading skips existing IDs, including previously deleted demo records.
+Fictional demo records have stable, reserved IDs and explicit labels. Repeated loading skips existing IDs, including previously deleted demo records. A dashboard action loads sample vacancies and email reviews. Sample advertisement capture marks the resulting application as fictional, and fictional email matching/confirmation is restricted to fictional applications.
 
 ## Local storage and migration
 

@@ -145,12 +145,13 @@ function ApplicationForm({
 }: {
   record?: JobApplication | undefined;
   records: JobApplication[];
-  save: (input: ApplicationInput) => Promise<void>;
+  save: (input: ApplicationInput, fictional: boolean) => Promise<void>;
   close: () => void;
 }) {
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const [confirmedDuplicate, setConfirmedDuplicate] = useState(false);
+  const [fictional, setFictional] = useState(record?.fictional ?? false);
   const [draft, setDraft] = useState<ApplicationInput | undefined>(record);
   const [revision, setRevision] = useState(0);
   const [company, setCompany] = useState(record?.company ?? '');
@@ -327,7 +328,7 @@ function ApplicationForm({
     setPending(true);
     setError('');
     try {
-      await save(values);
+      await save(values, fictional);
     } catch (error) {
       setError(storageMessage(error));
     } finally {
@@ -341,7 +342,8 @@ function ApplicationForm({
     >
       {!record && (
         <JobCapture
-          onCapture={({ draft: captured }) => {
+          onCapture={({ draft: captured, fictional: sample }) => {
+            setFictional(sample);
             setDraft(captured);
             setCompany(captured.company ?? '');
             setRecruiter(captured.recruiterContact ?? '');
@@ -367,6 +369,16 @@ function ApplicationForm({
           Company and job title are required to save. Use Unknown if the
           advertisement does not identify them.
         </p>
+        {!record && (
+          <label className="filter-check">
+            <input
+              type="checkbox"
+              checked={fictional}
+              onChange={(event) => setFictional(event.target.checked)}
+            />{' '}
+            Fictional example (excluded from real analytics by default)
+          </label>
+        )}
         {!record && reusable.length > 0 && (
           <label>
             Reuse company and recruiter
@@ -1620,12 +1632,12 @@ export default function Applications() {
             record={current}
             records={records}
             close={() => setDrawer(undefined)}
-            save={(input) =>
+            save={(input, fictional) =>
               run(
                 () =>
                   current
                     ? service.edit(current, input)
-                    : service.create(input),
+                    : service.create(input, fictional),
                 current ? 'Application updated' : 'Application created',
                 true,
                 true,

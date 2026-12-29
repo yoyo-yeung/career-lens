@@ -13,6 +13,20 @@ npm run build:extension
 
 The unpacked extension is generated in `extension/dist/`. That directory contains `manifest.json`, the popup HTML and its bundled static assets. Build it again after editing source files. The website still builds separately with `npm run build` and can be served at a GitHub Pages repository subpath.
 
+## Download and package
+
+The GitHub Actions workflow builds and tests the extension, uploads a **careerlens-job-capture** artifact, and includes the ZIP archive in the deployed site's `downloads/careerlens-job-capture.zip` path. The live Pages deployment is pending verification.
+
+For a local archive, use the system `zip` utility (available on macOS and commonly installed on Linux) after building:
+
+```sh
+npm run build
+npm run build:extension
+npm run package:extension
+```
+
+The script packages the existing `extension/dist` build into `dist/downloads/careerlens-job-capture.zip`, with `manifest.json` at the archive root. Extract the archive into a directory before choosing **Load unpacked**. A new site build clears generated site artifacts, so package after building. The unpacked build itself needs only Node/npm and works without the ZIP utility.
+
 ## Install an unpacked extension
 
 Chrome

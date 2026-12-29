@@ -13,6 +13,8 @@ interface NavigationState {
   section: Section;
   applicationIntent: ApplicationIntent | undefined;
   emailIntent: string | undefined;
+  includeFictionalExamples: boolean;
+  setIncludeFictionalExamples: (include: boolean) => void;
   navigate: (section: Section) => void;
   openApplications: (intent: ApplicationIntent) => void;
   clearApplicationIntent: () => void;
@@ -23,6 +25,9 @@ export const useNavigation = create<NavigationState>((set) => ({
   section: 'dashboard',
   applicationIntent: undefined,
   emailIntent: undefined,
+  includeFictionalExamples: false,
+  setIncludeFictionalExamples: (includeFictionalExamples) =>
+    set({ includeFictionalExamples }),
   navigate: (section) =>
     set({ section, applicationIntent: undefined, emailIntent: undefined }),
   openApplications: (intent) =>

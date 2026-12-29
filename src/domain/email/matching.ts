@@ -126,7 +126,10 @@ export class ApplicationMatchingService {
     previous: EmailUpdate[] = [],
     threadKey?: string,
   ): MatchingResult {
-    const active = records.filter((record) => !record.deletedAt);
+    const active = records.filter(
+      (record) =>
+        !record.deletedAt && (message.source !== 'demo' || record.fictional),
+    );
     const body = currentMessageText(message.content);
     const combined = message.subject + '\n' + body;
     const text = normalize(combined);

@@ -88,7 +88,7 @@ test('review CSV mapping, duplicates and errors, export scopes and restore backu
   });
   await expect(page.getByText('No backup created yet')).toHaveCount(0);
   await page.getByRole('button', { name: 'Load fictional demo data' }).click();
-  await expect(page.getByRole('status')).toContainText('4 fictional');
+  await expect(page.getByRole('status')).toContainText('6 fictional');
   await page.getByLabel('Restore JSON backup', { exact: true }).setInputFiles({
     name: 'backup.json',
     mimeType: 'application/json',

@@ -2,6 +2,7 @@
   "name": "career-lens",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -14,6 +15,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "package:extension": "node scripts/package-extension.mjs",
     "build:extension": "tsc --noEmit -p extension/tsconfig.json && vite build --config extension/vite.config.ts",
     "test:extension": "npm run build:extension && playwright test --config extension/playwright.config.ts"
   },

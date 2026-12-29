@@ -19,7 +19,11 @@ const label = (field: string) =>
   field
     .replace(/([a-z])([A-Z])/g, '$1 $2')
     .replace(/^./, (value) => value.toUpperCase());
-type CaptureReview = { draft: ApplicationInput; warnings: string[] };
+type CaptureReview = {
+  draft: ApplicationInput;
+  warnings: string[];
+  fictional: boolean;
+};
 export default function JobCapture({
   onCapture,
 }: {
@@ -28,6 +32,7 @@ export default function JobCapture({
   const { preferences } = useWorkspacePreferences();
   const apiKey = useAiSession((state) => state.apiKey);
   const [method, setMethod] = useState<Capture['method']>('manual');
+  const [fictional, setFictional] = useState(false);
   const [raw, setRaw] = useState('');
   const [url, setUrl] = useState('');
   const [aiOverride, setAiOverride] = useState<boolean>();
@@ -81,6 +86,7 @@ export default function JobCapture({
           summaryMethod: summary.method,
         },
         warnings: [...extraction.warnings, ...summary.warnings],
+        fictional,
       };
       setReview(next);
       onCapture(next);
@@ -107,6 +113,7 @@ export default function JobCapture({
           disabled={busy}
           onChange={(event) => {
             setMethod(event.target.value as Capture['method']);
+            setFictional(false);
             setRaw('');
             setError('');
             setReview(undefined);
@@ -163,6 +170,7 @@ export default function JobCapture({
                   );
                   if (fixture) {
                     setRaw(fixture.text);
+                    setFictional(true);
                     setConsent(false);
                     setReview(undefined);
                   }

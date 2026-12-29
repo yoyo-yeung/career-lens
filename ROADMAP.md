@@ -53,4 +53,9 @@
 - [x] Test backup recovery and production assets under a GitHub Pages-style repository subpath.
 - [x] Add a credential-free demo experience using clearly labeled example data.
 - [x] Document the implementation audit, security fixes, performance measurements and validation in [Implementation review](docs/implementation-review.md).
-- [ ] Complete portfolio presentation.
+- [x] Add an explicit fictional workspace loader and isolate fictional email reviews from real applications.
+- [x] Prepare pull-request validation, main-branch Pages deployment, tested extension packaging and an MIT licence.
+- [x] Capture actual production screenshots and document the credential-free demo, architecture, limitations and release status.
+- [x] Run clean installation, lint, formatting, type checks, 77 unit/integration tests, 24 static-production browser tests and 7 extension browser tests; verify the release extension archive.
+- [ ] Verify live GitHub Pages deployment after repository configuration.
+- [ ] Broaden the accessibility and cross-browser evidence, profile large workloads and maintain dependencies.

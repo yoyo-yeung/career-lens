@@ -1671,3 +1671,31 @@ kbd {
 .analytics-section-heading select {
   width: 100%;
 }
+
+.dashboard-demo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.dashboard-demo > div {
+  flex: 1 1 260px;
+}
+.dashboard-demo h2 {
+  font-size: 16px;
+  font-weight: 650;
+}
+.dashboard-demo p,
+.dashboard-demo-feedback {
+  font-size: 13px;
+}
+.dashboard-demo-feedback {
+  margin-bottom: 12px;
+}
+.dashboard-demo button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}

@@ -16,7 +16,7 @@ The pending, confirmed and dismissed review queue survives refresh. An imported 
 
 ## Fictional demonstrations
 
-Select **Load fictional email demo** to add five fictional applications and 21 labelled example messages to the workspace. Existing applications and prior review decisions are retained, and no demo status change is applied automatically. Two fictional applications at the same company share a role title, demonstrating why a company/title match is insufficient. The dataset also includes a rejection and an earlier acknowledgement for the same frontend application, so chronology protection can be demonstrated by confirming the rejection first.
+Select **Load fictional email demo** to add five fictional applications and 21 labelled example messages to the workspace. Existing applications and prior review decisions are retained, and no demo status change is applied automatically. Fictional messages match and can be confirmed only against fictional applications. Two fictional applications at the same company share a role title, demonstrating why a company/title match is insufficient. The dataset also includes a rejection and an earlier acknowledgement for the same frontend application, so chronology protection can be demonstrated by confirming the rejection first.
 
 The sample selector lets you populate a single fictional message. A thread-only sample can be tried after confirming the matching initial acknowledgement. A duplicate sample demonstrates idempotent import. All sample entities are fictional.
 

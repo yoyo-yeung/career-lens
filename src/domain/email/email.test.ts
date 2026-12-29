@@ -354,6 +354,36 @@ describe('transactional email review', () => {
     vi.unstubAllGlobals();
   });
 
+  it('isolates fictional email reviews from real applications', async () => {
+    const [created] = await new ApplicationService(repository).create({
+      company: 'Aster Bridge',
+      jobTitle: 'Backend Engineer',
+      jobReference: 'AB-101',
+      status: 'Applied',
+    });
+    const suggestion = await service.importMessage(fixture('ack-1').message);
+    expect(
+      suggestion.update.candidates.map((candidate) => candidate.applicationId),
+    ).not.toContain(created!.after.id);
+    await expect(
+      service.confirm(suggestion.update.id, {
+        action: 'existing',
+        applicationId: created!.after.id,
+        status: 'Acknowledged',
+      }),
+    ).rejects.toThrow('Choose a fictional application');
+    expect(
+      (await repository.list()).find(
+        (record) => record.id === created!.after.id,
+      )?.status,
+    ).toBe('Applied');
+    expect(
+      (await repository.emailUpdates()).find(
+        (update) => update.id === suggestion.update.id,
+      )?.state,
+    ).toBe('pending');
+  });
+
   it('stages without modifying status, deduplicates, confirms explicitly and stores no raw email content', async () => {
     const input = fixture('ack-1').message;
     const before = await repository.list();

@@ -188,11 +188,11 @@ describe('local application tracking', () => {
 
   it('loads fictional data idempotently and preserves existing data', async () => {
     await service.create({ company: 'Real', jobTitle: 'Dev' });
-    expect(await service.loadDemo()).toBe(4);
+    expect(await service.loadDemo()).toBe(6);
     expect(await service.loadDemo()).toBe(0);
     expect(
       (await service.list()).filter((record) => record.fictional),
-    ).toHaveLength(4);
+    ).toHaveLength(6);
     expect(
       (await service.list()).some((record) => record.company === 'Real'),
     ).toBe(true);
