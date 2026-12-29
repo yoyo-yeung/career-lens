@@ -34,9 +34,10 @@
 
 ## Milestone 3 — Analytics
 
-- [ ] Derive application volume, status distribution and response trends.
-- [ ] Define metrics for application funnel and response rates.
-- [ ] Create accessible Recharts visualisations, filters and empty states.
+- [x] Derive application volume, historical response and outcome trends.
+- [x] Define cohort denominators, historical milestones, response timing and sample counts.
+- [x] Create accessible Recharts visualisations, salary and employment distributions, skill analysis, filters and empty states.
+- [x] Add an actionable dashboard, quick scheduling, saved filters, contact reuse, duplicate evidence and keyboard shortcuts.
 
 ## Milestone 4 — Optional AI assistance
 

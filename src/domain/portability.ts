@@ -138,6 +138,10 @@ export const csvFields = [
   'captureMethod',
   'extractionEvidence',
   'summaryMethod',
+  'interviewDate',
+  'assessmentDeadline',
+  'expectedSalaryCurrency',
+  'expectedSalaryPeriod',
 ] as const satisfies readonly (keyof JobApplication)[];
 export type CsvField = (typeof csvFields)[number];
 const versionField = 'careerlensCsvVersion';
@@ -263,6 +267,14 @@ const aliases: Partial<Record<CsvField, string[]>> = {
   cvVersion: ['resume version', 'cv'],
   recruiterContact: ['recruiter', 'contact'],
   followUpDate: ['follow up', 'next follow up'],
+  interviewDate: ['interview date', 'scheduled interview'],
+  assessmentDeadline: [
+    'assessment due',
+    'assessment date',
+    'assessment deadline',
+  ],
+  expectedSalaryCurrency: ['personal salary currency'],
+  expectedSalaryPeriod: ['personal salary period'],
   notes: ['comments', '备注'],
   tags: ['labels'],
 };
@@ -293,11 +305,18 @@ const listFields: CsvField[] = [
   'tags',
   'extractionEvidence',
 ];
-const dateFields: CsvField[] = ['deadline', 'dateApplied', 'followUpDate'];
+const dateFields: CsvField[] = [
+  'deadline',
+  'dateApplied',
+  'followUpDate',
+  'interviewDate',
+  'assessmentDeadline',
+];
 const timestampFields: CsvField[] = ['createdAt', 'updatedAt', 'deletedAt'];
 const canonicalEnums: Partial<Record<CsvField, string[]>> = {
   status: [...statuses],
   salaryPeriod: ['Hourly', 'Daily', 'Weekly', 'Monthly', 'Annual'],
+  expectedSalaryPeriod: ['Hourly', 'Daily', 'Weekly', 'Monthly', 'Annual'],
   workingArrangement: ['On-site', 'Hybrid', 'Remote'],
   captureMethod: ['manual', 'paste', 'json-ld', 'extension'],
   summaryMethod: ['local', 'ai', 'manual'],
@@ -373,7 +392,8 @@ function normalizeCell(field: CsvField, raw: string): unknown {
           .filter(Boolean);
   if (dateFields.includes(field)) return normalizeDate(value);
   if (timestampFields.includes(field)) return value;
-  if (field === 'salaryCurrency') return value.toUpperCase();
+  if (field === 'salaryCurrency' || field === 'expectedSalaryCurrency')
+    return value.toUpperCase();
   if (field === 'fictional') {
     if (/^(true|yes|1)$/i.test(value)) return true;
     if (/^(false|no|0)$/i.test(value)) return false;
@@ -383,7 +403,9 @@ function normalizeCell(field: CsvField, raw: string): unknown {
   if (options)
     return (
       options.find((option) => option.toLowerCase() === value.toLowerCase()) ??
-      enumAliases[field]?.[value.toLowerCase()] ??
+      enumAliases[field === 'expectedSalaryPeriod' ? 'salaryPeriod' : field]?.[
+        value.toLowerCase()
+      ] ??
       value
     );
   return raw;

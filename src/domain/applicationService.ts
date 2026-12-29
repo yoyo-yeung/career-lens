@@ -5,6 +5,7 @@ import type {
 import {
   applicationInputSchema,
   jobApplicationSchema,
+  localDate,
   type ApplicationActivity,
   type ApplicationInput,
   type JobApplication,
@@ -142,6 +143,8 @@ export class ApplicationService {
   }
 
   async loadDemo() {
+    const now = new Date();
+    const offset = (days: number) => new Date(now.getTime() + days * 86400000);
     const examples: ApplicationInput[] = [
       {
         company: 'Fable Grove (fictional)',
@@ -150,6 +153,19 @@ export class ApplicationService {
         location: 'London',
         workingArrangement: 'Hybrid',
         tags: ['Design'],
+        dateApplied: localDate(offset(-12)),
+        interviewDate: localDate(offset(3)),
+        requiredSkills: ['Figma', 'Prototyping'],
+        desirableSkills: ['HTML', 'CSS'],
+        salaryMin: 45000,
+        salaryMax: 55000,
+        salaryCurrency: 'GBP',
+        salaryPeriod: 'Annual',
+        expectedSalary: 52000,
+        experienceLevel: 'Mid-level',
+        employmentType: 'Permanent',
+        applicationSource: 'Company website',
+        cvVersion: 'Design CV',
         notes: 'Fictional example for exploring CareerLens.',
       },
       {
@@ -159,6 +175,19 @@ export class ApplicationService {
         location: 'Remote',
         workingArrangement: 'Remote',
         tags: ['React'],
+        dateApplied: localDate(offset(-7)),
+        followUpDate: localDate(now),
+        requiredSkills: ['React.js', 'TypeScript', 'CSS'],
+        desirableSkills: ['Next.js'],
+        salaryMin: 50000,
+        salaryMax: 65000,
+        salaryCurrency: 'GBP',
+        salaryPeriod: 'Annual',
+        expectedSalary: 60000,
+        experienceLevel: 'Mid-level',
+        employmentType: 'Permanent',
+        applicationSource: 'Job board',
+        cvVersion: 'Engineering CV',
       },
       {
         company: 'Cedar Orbit (fictional)',
@@ -166,6 +195,15 @@ export class ApplicationService {
         status: 'Saved',
         location: 'Manchester',
         tags: ['Data'],
+        requiredSkills: ['Python', 'SQL'],
+        desirableSkills: ['Power BI'],
+        salaryMin: 35000,
+        salaryMax: 42000,
+        salaryCurrency: 'GBP',
+        salaryPeriod: 'Annual',
+        experienceLevel: 'Entry level',
+        employmentType: 'Permanent',
+        applicationSource: 'Job board',
       },
       {
         company: 'Paper Finch (fictional)',
@@ -173,23 +211,73 @@ export class ApplicationService {
         status: 'Offer',
         location: 'Bristol',
         tags: ['Engineering'],
+        dateApplied: localDate(offset(-20)),
+        requiredSkills: ['TypeScript', 'Node.js', 'Postgres'],
+        desirableSkills: ['Docker', 'AWS'],
+        salaryMin: 60000,
+        salaryMax: 75000,
+        salaryCurrency: 'GBP',
+        salaryPeriod: 'Annual',
+        expectedSalary: 70000,
+        experienceLevel: 'Senior',
+        employmentType: 'Permanent',
+        applicationSource: 'Referral',
+        cvVersion: 'Engineering CV',
       },
     ];
-    const now = new Date().toISOString();
     const records = examples.map((input, index) =>
       jobApplicationSchema.parse({
         ...input,
         id: 'careerlens-fictional-v1-' + index,
         fictional: true,
-        createdAt: now,
-        updatedAt: now,
+        createdAt: input.dateApplied
+          ? input.dateApplied + 'T12:00:00.000Z'
+          : now.toISOString(),
+        updatedAt: now.toISOString(),
       }),
     );
     return this.repository.importRecords(
       records,
-      records.map((record) =>
-        this.event(record, 'created', 'Fictional demo application loaded'),
-      ),
+      records.flatMap((record) => {
+        const initial: ApplicationActivity = {
+          id: record.id + '-created',
+          applicationId: record.id,
+          type: 'created',
+          source: 'demo',
+          timestamp: record.createdAt,
+          newStatus: record.dateApplied ? 'Applied' : 'Saved',
+          description: 'Fictional demo application created',
+        };
+        if (record.status === 'Interview' || record.status === 'Offer') {
+          const interview: ApplicationActivity = {
+            id: record.id + '-interview',
+            applicationId: record.id,
+            type: 'status',
+            source: 'demo',
+            timestamp: offset(-4).toISOString(),
+            previousStatus: 'Applied',
+            newStatus: 'Interview',
+            description: 'Fictional interview invitation',
+          };
+          return record.status === 'Offer'
+            ? [
+                initial,
+                interview,
+                {
+                  id: record.id + '-offer',
+                  applicationId: record.id,
+                  type: 'status' as const,
+                  source: 'demo' as const,
+                  timestamp: offset(-1).toISOString(),
+                  previousStatus: 'Interview' as const,
+                  newStatus: 'Offer' as const,
+                  description: 'Fictional offer received',
+                },
+              ]
+            : [initial, interview];
+        }
+        return [initial];
+      }),
     );
   }
 }

@@ -44,6 +44,8 @@ The importer validates salary ranges, allowed statuses, date values, URLs and ot
 
 Updates affect only explicitly supplied nonblank mutable fields. Unmapped and blank fields retain their previous values. An explicit JSON array `[]` clears a list. An update retains the existing ID, creation time, deletion state and fictional marker. A new application uses supplied validated IDs and timestamps or generates them if absent. Import writes and their activity events are atomic; a failure leaves current data intact. If records change after review, refresh duplicate review before confirming again.
 
+Version 2 CSV also appends optional interview date, assessment deadline and personal expected salary currency and period fields. Earlier headers and rows remain valid.
+
 ## JSON backup and restoration
 
 JSON is the full-fidelity migration format. Version 2 includes the following top-level fields:
@@ -51,7 +53,7 @@ JSON is the full-fidelity migration format. Version 2 includes the following top
 - `version`: 2.
 - `applications`: all validated application records, including source descriptions, summaries, CV version labels, salaries, notes, tags, follow-ups, capture evidence, summary method and deletion timestamps.
 - `activities`: every application activity, linked by application ID.
-- `preferences`: theme, backup reminder interval, last backup date, reminder start date, AI enablement, free-model selection and extraction/summarisation defaults.
+- `preferences`: theme, backup reminder interval, last backup date, reminder start date, AI enablement, free-model selection, extraction/summarisation defaults, saved filters and confirmed personal skills.
 - `emailMatches`: permitted match metadata (ID, application ID, match time, decision and optional confidence). Confirmed email matching links are stored without mailbox contents.
 - `emailUpdates`: optional email review records with hashed message/provider/thread identifiers, classification and candidate evidence, timestamps, review decisions and application/activity links. No subject, sender address, full message body or attachments are included.
 

@@ -2,14 +2,14 @@ import EmailUpdates from './features/EmailUpdates';
 import MailboxSettings from './features/MailboxSettings';
 import { foregroundMailboxTick } from './features/mailboxContext';
 import AiSettings from './features/AiSettings';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { repository, storageMessage } from './features/applicationContext';
 import { useWorkspacePreferences } from './features/useWorkspacePreferences';
 import { backupReminderDue } from './domain/preferences';
 import Applications from './features/Applications';
+import Dashboard from './features/Dashboard';
 import DataManagement from './features/DataManagement';
 import {
-  ArrowRight,
   BarChart3,
   BriefcaseBusiness,
   Database,
@@ -21,7 +21,9 @@ import {
   Moon,
   Sun,
 } from 'lucide-react';
-import { useNavigation, type Section } from './state/navigation';
+import { useNavigation } from './state/navigation';
+
+const Analytics = lazy(() => import('./features/Analytics'));
 
 const sections = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -30,75 +32,6 @@ const sections = [
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'settings', label: 'Settings', icon: Settings },
 ] as const;
-
-const sectionDetails = {
-  analytics: {
-    title: 'Analytics',
-    description: 'Understand your application activity and progress over time.',
-    empty:
-      'Analytics will become available once application tracking is implemented.',
-    icon: BarChart3,
-  },
-} as const;
-
-function Dashboard({ navigate }: { navigate: (section: Section) => void }) {
-  return (
-    <>
-      <div className="page-heading">
-        <p className="eyebrow">Your workspace</p>
-        <h1>Dashboard</h1>
-        <p>Bring clarity to your job search, one application at a time.</p>
-      </div>
-      <section className="welcome-card" aria-labelledby="welcome-title">
-        <div className="welcome-copy">
-          <div className="feature-icon">
-            <Target size={23} aria-hidden="true" />
-          </div>
-          <h2 id="welcome-title">A clearer view of your next move.</h2>
-          <p>
-            Manage your opportunities, track application progress and stay on
-            top of follow-ups.
-          </p>
-          <button
-            className="primary-button"
-            onClick={() => navigate('applications')}
-          >
-            View applications <ArrowRight size={18} aria-hidden="true" />
-          </button>
-        </div>
-        <div className="welcome-art" aria-hidden="true">
-          <div className="orbit orbit-outer" />
-          <div className="orbit orbit-inner" />
-          <Target size={128} strokeWidth={0.85} />
-          <span className="orbit-dot" />
-        </div>
-      </section>
-      <h2 className="section-title">Your workspace tools</h2>
-      <div className="tool-grid">
-        {sections
-          .filter((item) => item.id !== 'dashboard' && item.id !== 'settings')
-          .map(({ id, label, icon: Icon }) => (
-            <button key={id} className="tool-card" onClick={() => navigate(id)}>
-              <span className="tool-icon">
-                <Icon size={22} aria-hidden="true" />
-              </span>
-              <span className="tool-name">{label}</span>
-              <ArrowRight className="tool-arrow" size={18} aria-hidden="true" />
-            </button>
-          ))}
-      </div>
-      <section className="privacy-card">
-        <ShieldCheck size={25} aria-hidden="true" />
-        <div>
-          <h2>Built for local-first use</h2>
-          <p>
-            The app runs in your browser and stores your applications locally.
-          </p>
-        </div>
-      </section>
-    </>
-  );
-}
 
 function SettingsPage() {
   return (
@@ -146,6 +79,38 @@ export default function App() {
       window.clearInterval(timer);
       window.clearInterval(mailboxTimer);
     };
+  }, []);
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (
+        !event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.repeat ||
+        document.querySelector('dialog[open]')
+      )
+        return;
+      if (
+        event.target instanceof HTMLElement &&
+        (event.target.matches('input, textarea, select') ||
+          event.target.isContentEditable)
+      )
+        return;
+      const key =
+        event.code === 'KeyN'
+          ? 'n'
+          : event.code === 'KeyF'
+            ? 'f'
+            : event.key.toLowerCase();
+      if (key !== 'n' && key !== 'f') return;
+      event.preventDefault();
+      useNavigation
+        .getState()
+        .openApplications({ action: key === 'n' ? 'new' : 'search' });
+    }
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
   }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = preferences.theme;
@@ -220,7 +185,7 @@ export default function App() {
           </div>
         )}
         {section === 'dashboard' ? (
-          <Dashboard navigate={navigate} />
+          <Dashboard now={now} />
         ) : section === 'applications' ? (
           <Applications />
         ) : section === 'email' ? (
@@ -228,32 +193,18 @@ export default function App() {
         ) : section === 'settings' ? (
           <SettingsPage />
         ) : (
-          <SectionPlaceholder section={section} />
+          <Suspense
+            fallback={
+              <div className="page-heading">
+                <h1>Analytics</h1>
+                <p>Loading analytics…</p>
+              </div>
+            }
+          >
+            <Analytics />
+          </Suspense>
         )}
       </main>
     </div>
-  );
-}
-
-function SectionPlaceholder({
-  section,
-}: {
-  section: keyof typeof sectionDetails;
-}) {
-  const { title, description, empty, icon: Icon } = sectionDetails[section];
-  return (
-    <>
-      <div className="page-heading">
-        <h1>{title}</h1>
-        <p>{description}</p>
-      </div>
-      <section className="panel empty-panel">
-        <div className="feature-icon">
-          <Icon size={23} aria-hidden="true" />
-        </div>
-        <h2>Coming soon</h2>
-        <p>{empty}</p>
-      </section>
-    </>
   );
 }

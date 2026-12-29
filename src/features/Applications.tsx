@@ -4,6 +4,7 @@ import { exportCsv } from '../domain/portability';
 import { download } from './download';
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type FormEvent,
@@ -13,6 +14,7 @@ import {
   ArrowDownUp,
   CalendarClock,
   Columns3,
+  ExternalLink,
   Plus,
   Search,
   Table2,
@@ -21,6 +23,8 @@ import {
 import {
   applicationInputSchema,
   duplicates,
+  duplicateVacancyEvidence,
+  followUpDue,
   localDate,
   queryApplications,
   statuses,
@@ -31,7 +35,18 @@ import {
   type Status,
 } from '../domain/application';
 import type { UndoReceipt } from '../domain/applicationService';
-import { service, storageMessage } from './applicationContext';
+import { repository, service, storageMessage } from './applicationContext';
+import { useNavigation } from '../state/navigation';
+import { useWorkspacePreferences } from './useWorkspacePreferences';
+import {
+  queueLabels,
+  queueRecords,
+  queueSchema,
+  savedFilterSchema,
+  type ApplicationQueue,
+  type SavedFilter,
+} from '../domain/productivity';
+import { matchSkills } from '../domain/skills';
 
 function Modal({
   title,
@@ -70,6 +85,10 @@ function Modal({
 
 const textFields = [
   ['jobUrl', 'Job URL', 'url'],
+  ['dateApplied', 'Date applied', 'date'],
+  ['followUpDate', 'Follow-up date', 'date'],
+  ['interviewDate', 'Interview date', 'date'],
+  ['assessmentDeadline', 'Assessment deadline', 'date'],
   ['jobReference', 'Job reference', 'text'],
   ['location', 'Location', 'text'],
   ['employmentType', 'Employment type', 'text'],
@@ -77,14 +96,13 @@ const textFields = [
   ['visaSponsorship', 'Visa sponsorship', 'text'],
   ['applicationSource', 'Application source', 'text'],
   ['deadline', 'Application deadline', 'date'],
-  ['dateApplied', 'Date applied', 'date'],
-  ['followUpDate', 'Follow-up date', 'date'],
   ['cvVersion', 'CV version', 'text'],
   ['recruiterContact', 'Recruiter contact', 'text'],
   ['salaryMin', 'Advertised minimum salary', 'number'],
   ['salaryMax', 'Advertised maximum salary', 'number'],
   ['salaryCurrency', 'Salary currency (e.g. GBP)', 'text'],
   ['expectedSalary', 'Personal expected salary', 'number'],
+  ['expectedSalaryCurrency', 'Personal salary currency (optional)', 'text'],
 ] as const;
 const multiFields = [
   ['requiredSkills', 'Required skills'],
@@ -135,6 +153,51 @@ function ApplicationForm({
   const [confirmedDuplicate, setConfirmedDuplicate] = useState(false);
   const [draft, setDraft] = useState<ApplicationInput | undefined>(record);
   const [revision, setRevision] = useState(0);
+  const [company, setCompany] = useState(record?.company ?? '');
+  const [recruiter, setRecruiter] = useState(record?.recruiterContact ?? '');
+  const [potential, setPotential] = useState<JobApplication[]>([]);
+  const reusable = useMemo(
+    () =>
+      [
+        ...new Map(
+          records
+            .filter(
+              (item) =>
+                !item.deletedAt && !item.fictional && item.recruiterContact,
+            )
+            .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
+            .map((item) => [item.company + '\0' + item.recruiterContact, item]),
+        ).values(),
+      ].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+    [records],
+  );
+  const companies = useMemo(
+    () =>
+      [
+        ...new Set(
+          records
+            .filter((item) => !item.deletedAt && !item.fictional)
+            .map((item) => item.company),
+        ),
+      ].sort(),
+    [records],
+  );
+  function updatePotential() {
+    if (!formRef.current) return;
+    const data = new FormData(formRef.current);
+    setPotential(
+      duplicates(
+        {
+          company: String(data.get('company') ?? ''),
+          jobTitle: String(data.get('jobTitle') ?? ''),
+          jobUrl: String(data.get('jobUrl') ?? ''),
+          jobReference: String(data.get('jobReference') ?? ''),
+        },
+        records,
+        record?.id,
+      ),
+    );
+  }
   const [summary, setSummary] = useState(record?.generatedSummary ?? '');
   const [summaryMethod, setSummaryMethod] = useState<
     JobApplication['summaryMethod']
@@ -232,8 +295,9 @@ function ApplicationForm({
     } else {
       delete input.generatedSummary;
     }
-    if (typeof input.salaryCurrency === 'string')
-      input.salaryCurrency = input.salaryCurrency.toUpperCase();
+    for (const field of ['salaryCurrency', 'expectedSalaryCurrency'])
+      if (typeof input[field] === 'string')
+        input[field] = input[field].toUpperCase();
     const validated = applicationInputSchema.safeParse(input);
     if (!validated.success) {
       setError(validated.error.issues.map((issue) => issue.message).join('. '));
@@ -245,7 +309,15 @@ function ApplicationForm({
       setError(
         'Possible duplicate: ' +
           matches
-            .map((match) => match.company + ' · ' + match.jobTitle)
+            .map(
+              (match) =>
+                match.company +
+                ' · ' +
+                match.jobTitle +
+                ' (' +
+                duplicateVacancyEvidence(values, match).reasons.join('; ') +
+                ')',
+            )
             .join(', ') +
           '. Save again to confirm.',
       );
@@ -271,6 +343,9 @@ function ApplicationForm({
         <JobCapture
           onCapture={({ draft: captured }) => {
             setDraft(captured);
+            setCompany(captured.company ?? '');
+            setRecruiter(captured.recruiterContact ?? '');
+            setPotential(duplicates(captured, records));
             setRevision((previous) => previous + 1);
             updateSummary(captured.generatedSummary, captured.summaryMethod);
             setError('');
@@ -285,22 +360,56 @@ function ApplicationForm({
         onChange={() => {
           setConfirmedDuplicate(false);
           setError('');
+          updatePotential();
         }}
       >
         <p className="capture-hint">
           Company and job title are required to save. Use Unknown if the
           advertisement does not identify them.
         </p>
+        {!record && reusable.length > 0 && (
+          <label>
+            Reuse company and recruiter
+            <select
+              aria-label="Reuse company and recruiter"
+              value=""
+              onChange={(event) => {
+                const chosen = reusable.find(
+                  (item) => item.id === event.target.value,
+                );
+                if (chosen) {
+                  setCompany(chosen.company);
+                  setRecruiter(chosen.recruiterContact ?? '');
+                  setConfirmedDuplicate(false);
+                }
+              }}
+            >
+              <option value="">Choose a previous contact</option>
+              {reusable.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.company} · {item.recruiterContact}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="form-grid">
           <label>
             Company{' '}
             <input
               name="company"
               required
-              defaultValue={draft?.company}
+              value={company}
+              onChange={(event) => setCompany(event.target.value)}
+              list="known-companies"
               autoFocus
             />
           </label>
+          <datalist id="known-companies">
+            {companies.map((company) => (
+              <option value={company} key={company} />
+            ))}
+          </datalist>
           <label>
             Job title{' '}
             <input name="jobTitle" required defaultValue={draft?.jobTitle} />
@@ -331,7 +440,19 @@ function ApplicationForm({
               <input
                 name={key}
                 type={type}
-                defaultValue={draft?.[key]}
+                placeholder={
+                  key === 'expectedSalaryCurrency'
+                    ? 'Use salary currency'
+                    : undefined
+                }
+                {...(key === 'recruiterContact'
+                  ? {
+                      value: recruiter,
+                      onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
+                        setRecruiter(event.target.value),
+                      list: 'known-recruiters',
+                    }
+                  : { defaultValue: draft?.[key] })}
                 {...(type === 'number' ? { min: 0, step: 'any' } : {})}
               />
             </label>
@@ -350,6 +471,35 @@ function ApplicationForm({
               )}
             </select>
           </label>
+          <datalist id="known-recruiters">
+            {[
+              ...new Set(
+                reusable
+                  .filter(
+                    (item) =>
+                      item.company.toLowerCase() ===
+                      company.trim().toLowerCase(),
+                  )
+                  .map((item) => item.recruiterContact!),
+              ),
+            ].map((contact) => (
+              <option value={contact} key={contact} />
+            ))}
+          </datalist>
+          <label>
+            Personal salary period (optional)
+            <select
+              name="expectedSalaryPeriod"
+              defaultValue={draft?.expectedSalaryPeriod ?? ''}
+            >
+              <option value="">Use salary period</option>
+              {['Hourly', 'Daily', 'Weekly', 'Monthly', 'Annual'].map(
+                (value) => (
+                  <option key={value}>{value}</option>
+                ),
+              )}
+            </select>
+          </label>
           {multiFields.map(([key, label]) => (
             <label key={key}>
               {label} (comma-separated)
@@ -357,6 +507,15 @@ function ApplicationForm({
             </label>
           ))}
         </div>
+        {potential.length > 0 && !confirmedDuplicate && (
+          <p className="email-warning">
+            Possible duplicate vacancy —{' '}
+            {potential
+              .map((item) => item.company + ' · ' + item.jobTitle)
+              .join(', ')}
+            . Review before saving.
+          </p>
+        )}
         <label>
           Original job description
           <textarea
@@ -418,16 +577,43 @@ function Details({
   edit,
   remove,
   changeStatus,
+  schedule,
 }: {
   record: JobApplication;
   close: () => void;
   edit: () => void;
   remove: () => Promise<void>;
   changeStatus: (status: Status) => Promise<void>;
+  schedule: (input: ApplicationInput) => Promise<void>;
 }) {
   const [activities, setActivities] = useState<ApplicationActivity[]>([]);
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const { preferences } = useWorkspacePreferences();
+  const skills = matchSkills(record, preferences.personalSkills);
+  const sourceRef = useRef<HTMLElement>(null);
+  const summaryRef = useRef<HTMLElement>(null);
+  const historyRef = useRef<HTMLElement>(null);
+  const [scheduleBusy, setScheduleBusy] = useState(false);
+  async function saveSchedule(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setScheduleBusy(true);
+    setError('');
+    try {
+      await schedule({
+        ...record,
+        followUpDate: String(data.get('followUpDate') ?? '') || undefined,
+        interviewDate: String(data.get('interviewDate') ?? '') || undefined,
+        assessmentDeadline:
+          String(data.get('assessmentDeadline') ?? '') || undefined,
+      });
+    } catch (error) {
+      setError(storageMessage(error));
+    } finally {
+      setScheduleBusy(false);
+    }
+  }
   useEffect(() => {
     let active = true;
     service
@@ -464,13 +650,85 @@ function Details({
             Edit application
           </button>
         </div>
+        <div className="inline-actions detail-shortcuts">
+          {record.jobUrl && (
+            <a
+              className="secondary-button"
+              href={record.jobUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open vacancy <ExternalLink size={15} />
+            </a>
+          )}
+          <button
+            className="secondary-button"
+            onClick={() =>
+              sourceRef.current?.scrollIntoView({ block: 'start' })
+            }
+          >
+            Original description
+          </button>
+          {record.generatedSummary && (
+            <button
+              className="secondary-button"
+              onClick={() =>
+                summaryRef.current?.scrollIntoView({ block: 'start' })
+              }
+            >
+              Summary
+            </button>
+          )}
+          <button
+            className="secondary-button"
+            onClick={() =>
+              historyRef.current?.scrollIntoView({ block: 'start' })
+            }
+          >
+            Status history
+          </button>
+        </div>
+        <form
+          className="detail-schedule"
+          onSubmit={saveSchedule}
+          key={record.updatedAt}
+        >
+          <h3>Next steps</h3>
+          <div className="form-grid">
+            <label className="workflow-label">
+              Follow-up date
+              <input
+                name="followUpDate"
+                type="date"
+                defaultValue={record.followUpDate}
+              />
+            </label>
+            <label className="workflow-label">
+              Interview date
+              <input
+                name="interviewDate"
+                type="date"
+                defaultValue={record.interviewDate}
+              />
+            </label>
+            <label className="workflow-label">
+              Assessment deadline
+              <input
+                name="assessmentDeadline"
+                type="date"
+                defaultValue={record.assessmentDeadline}
+              />
+            </label>
+          </div>
+          <button className="secondary-button" disabled={scheduleBusy}>
+            Save dates
+          </button>
+        </form>
         {record.followUpDate && (
           <p className="follow-up">
             <CalendarClock size={16} />{' '}
-            {record.followUpDate <= localDate()
-              ? 'Follow-up due'
-              : 'Follow-up scheduled'}{' '}
-            · {record.followUpDate}
+            {followUpDue(record) ? 'Follow-up due' : 'Follow-up scheduled'} ·{' '}
+            {record.followUpDate}
           </p>
         )}
         <dl className="detail-grid">
@@ -482,6 +740,10 @@ function Details({
                   <a href={record.jobUrl} target="_blank" rel="noreferrer">
                     {record.jobUrl}
                   </a>
+                ) : key === 'expectedSalaryCurrency' ? (
+                  (record.expectedSalaryCurrency ??
+                  record.salaryCurrency ??
+                  'Unknown')
                 ) : (
                   (record[key] ?? 'Unknown')
                 )}
@@ -491,6 +753,12 @@ function Details({
           <div>
             <dt>Working arrangement</dt>
             <dd>{record.workingArrangement ?? 'Unknown'}</dd>
+          </div>
+          <div>
+            <dt>Personal salary period</dt>
+            <dd>
+              {record.expectedSalaryPeriod ?? record.salaryPeriod ?? 'Unknown'}
+            </dd>
           </div>
           <div>
             <dt>Salary period</dt>
@@ -504,7 +772,17 @@ function Details({
           ))}
         </dl>
         {longFields.map(([key, label]) => (
-          <section className="detail-section" key={key}>
+          <section
+            className="detail-section"
+            key={key}
+            ref={
+              key === 'originalDescription'
+                ? sourceRef
+                : key === 'generatedSummary'
+                  ? summaryRef
+                  : undefined
+            }
+          >
             <h3>{label}</h3>
             <p className="preserved-text">{record[key] || 'None provided'}</p>
           </section>
@@ -539,7 +817,29 @@ function Details({
             ) : null}
           </section>
         )}
-        <section className="detail-section">
+        {(record.requiredSkills.length > 0 ||
+          record.desirableSkills.length > 0) && (
+          <section className="detail-section">
+            <h3>Skill profile comparison</h3>
+            <p>
+              Required matched:{' '}
+              {skills.required.matched.join(', ') || 'None recorded'}
+            </p>
+            <p>
+              Required absent from profile:{' '}
+              {skills.required.missing.join(', ') || 'None listed'}
+            </p>
+            <p>
+              Desirable matched:{' '}
+              {skills.desirable.matched.join(', ') || 'None recorded'}
+            </p>
+            <p>
+              Desirable absent from profile:{' '}
+              {skills.desirable.missing.join(', ') || 'None listed'}
+            </p>
+          </section>
+        )}
+        <section className="detail-section" ref={historyRef}>
           <h3>Activity history</h3>
           <ol className="timeline">
             {activities.map((activity) => (
@@ -604,6 +904,13 @@ export default function Applications() {
   const [sort, setSort] = useState<SortField>('updatedAt');
   const [descending, setDescending] = useState(true);
   const [due, setDue] = useState(false);
+  const [queue, setQueue] = useState<ApplicationQueue>();
+  const [includeFictional, setIncludeFictional] = useState(true);
+  const [filterName, setFilterName] = useState('');
+  const [savedFilterId, setSavedFilterId] = useState('');
+  const { preferences } = useWorkspacePreferences();
+  const { applicationIntent, clearApplicationIntent } = useNavigation();
+  const searchRef = useRef<HTMLInputElement>(null);
   const [view, setView] = useState<'table' | 'board'>('table');
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkStatus, setBulkStatus] = useState<Status>('Applied');
@@ -631,26 +938,61 @@ export default function Applications() {
       active = false;
     };
   }, []);
-  const visible = queryApplications(
-    records,
-    query,
-    status,
-    sort,
-    descending,
-    due,
+  useEffect(() => {
+    if (!applicationIntent) return;
+    if (applicationIntent.action === 'new') setDrawer({ editing: true });
+    else if (applicationIntent.action === 'search') searchRef.current?.focus();
+    else {
+      setQueue(applicationIntent.queue);
+      setQuery('');
+      setStatus('');
+      setDue(false);
+      setSelected([]);
+      setIncludeFictional(applicationIntent.includeFictional ?? true);
+      if (applicationIntent.queue === 'interviews') {
+        setSort('interviewDate');
+        setDescending(false);
+      } else if (applicationIntent.queue === 'assessments') {
+        setSort('assessmentDeadline');
+        setDescending(false);
+      } else if (applicationIntent.queue === 'follow-ups') {
+        setSort('followUpDate');
+        setDescending(false);
+      } else if (applicationIntent.queue === 'awaiting') {
+        setSort('dateApplied');
+        setDescending(false);
+      } else {
+        setSort('updatedAt');
+        setDescending(true);
+      }
+      if (applicationIntent.id)
+        setDrawer({ id: applicationIntent.id, editing: false });
+    }
+    clearApplicationIntent();
+  }, [applicationIntent, clearApplicationIntent]);
+  const scoped = useMemo(
+    () => records.filter((record) => includeFictional || !record.fictional),
+    [records, includeFictional],
+  );
+  const today = localDate();
+  const visible = useMemo(
+    () =>
+      queryApplications(
+        queue ? queueRecords(scoped, queue, today) : scoped,
+        query,
+        status,
+        sort,
+        descending,
+        due,
+        today,
+      ),
+    [scoped, queue, query, status, sort, descending, due, today],
   );
   const current = records.find(
     (record) => record.id === drawer?.id && !record.deletedAt,
   );
-  const count = records.filter((record) => !record.deletedAt).length;
-  const dueCount = queryApplications(
-    records,
-    '',
-    '',
-    'followUpDate',
-    false,
-    true,
-  ).length;
+  const count = scoped.filter((record) => !record.deletedAt).length;
+  const dueCount = scoped.filter((record) => followUpDue(record, today)).length;
   const checked = visible.filter((record) => selected.includes(record.id));
   const selectedRecords = records.filter(
     (record) => !record.deletedAt && selected.includes(record.id),
@@ -675,6 +1017,61 @@ export default function Applications() {
       if (propagate) throw error;
     } finally {
       setBusy(false);
+    }
+  }
+  function applySavedFilter(filter: SavedFilter) {
+    setSavedFilterId(filter.id);
+    setFilterName(filter.name);
+    setQuery(filter.query);
+    setStatus(filter.status);
+    setDue(filter.due);
+    setQueue(filter.queue);
+    setSort(filter.sort);
+    setDescending(filter.descending);
+    setIncludeFictional(filter.includeFictional);
+    setSelected([]);
+  }
+  async function saveFilter() {
+    try {
+      const named = preferences.savedFilters.find(
+        (item) => item.name.toLowerCase() === filterName.trim().toLowerCase(),
+      );
+      const filter = savedFilterSchema.parse({
+        id: named?.id ?? crypto.randomUUID(),
+        name: filterName,
+        query,
+        status,
+        due,
+        queue,
+        sort,
+        descending,
+        includeFictional,
+      });
+      await repository.updatePreferences({
+        savedFilters: [
+          ...preferences.savedFilters.filter((item) => item.id !== filter.id),
+          filter,
+        ],
+      });
+      setSavedFilterId(filter.id);
+      setMessage('Filter saved');
+      setError('');
+    } catch (error) {
+      setError(storageMessage(error));
+    }
+  }
+  async function deleteFilter() {
+    try {
+      await repository.updatePreferences({
+        savedFilters: preferences.savedFilters.filter(
+          (item) => item.id !== savedFilterId,
+        ),
+      });
+      setSavedFilterId('');
+      setFilterName('');
+      setMessage('Saved filter removed');
+    } catch (error) {
+      setError(storageMessage(error));
     }
   }
   function sortBy(field: SortField) {
@@ -711,7 +1108,7 @@ export default function Applications() {
           <span>In progress</span>
           <strong>
             {
-              records.filter(
+              scoped.filter(
                 (record) =>
                   !record.deletedAt &&
                   !['Saved', 'Accepted', 'Rejected', 'Withdrawn'].includes(
@@ -733,6 +1130,7 @@ export default function Applications() {
           <label className="search-box">
             <Search size={18} />
             <input
+              ref={searchRef}
               aria-label="Search applications"
               placeholder="Search applications…"
               value={query}
@@ -757,6 +1155,30 @@ export default function Applications() {
             />{' '}
             Due follow-ups
           </label>
+          <select
+            aria-label="Workflow filter"
+            value={queue ?? ''}
+            onChange={(event) => {
+              const parsed = queueSchema.safeParse(event.target.value);
+              setQueue(parsed.success ? parsed.data : undefined);
+              setSelected([]);
+            }}
+          >
+            <option value="">All workflows</option>
+            {queueSchema.options.map((value) => (
+              <option value={value} key={value}>
+                {queueLabels[value]}
+              </option>
+            ))}
+          </select>
+          <label className="filter-check">
+            <input
+              type="checkbox"
+              checked={includeFictional}
+              onChange={(event) => setIncludeFictional(event.target.checked)}
+            />{' '}
+            Include fictional
+          </label>
           <div className="view-toggle">
             <button
               aria-pressed={view === 'table'}
@@ -771,6 +1193,69 @@ export default function Applications() {
               <Columns3 size={17} /> Board
             </button>
           </div>
+        </div>
+        <div className="tracker-toolbar saved-filter-toolbar">
+          <label className="workflow-label">
+            Saved filters
+            <select
+              value={savedFilterId}
+              onChange={(event) => {
+                const filter = preferences.savedFilters.find(
+                  (item) => item.id === event.target.value,
+                );
+                if (filter) applySavedFilter(filter);
+                else {
+                  setSavedFilterId('');
+                  setFilterName('');
+                }
+              }}
+            >
+              <option value="">Choose saved filter</option>
+              {preferences.savedFilters.map((filter) => (
+                <option value={filter.id} key={filter.id}>
+                  {filter.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="workflow-label">
+            Filter name
+            <input
+              value={filterName}
+              maxLength={80}
+              placeholder="e.g. Interview pipeline"
+              onChange={(event) => setFilterName(event.target.value)}
+            />
+          </label>
+          <button
+            className="secondary-button"
+            disabled={!filterName.trim()}
+            onClick={() => void saveFilter()}
+          >
+            Save filter
+          </button>
+          <button
+            className="secondary-button"
+            disabled={!savedFilterId}
+            onClick={() => void deleteFilter()}
+          >
+            Remove saved filter
+          </button>
+          <button
+            className="secondary-button"
+            onClick={() => {
+              setQuery('');
+              setStatus('');
+              setDue(false);
+              setQueue(undefined);
+              setIncludeFictional(true);
+              setSavedFilterId('');
+              setFilterName('');
+              setSelected([]);
+            }}
+          >
+            Clear filters
+          </button>
         </div>
         <div className="tracker-caption">
           <span>
@@ -924,6 +1409,22 @@ export default function Applications() {
                       >
                         {record.jobTitle}
                       </button>
+                      {record.jobUrl && (
+                        <a
+                          className="vacancy-shortcut"
+                          href={record.jobUrl}
+                          aria-label={
+                            'Open vacancy for ' +
+                            record.jobTitle +
+                            ' at ' +
+                            record.company
+                          }
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          <ExternalLink size={15} />
+                        </a>
+                      )}
                       <div className="record-tags">
                         {record.fictional && (
                           <span className="tag">Fictional</span>
@@ -954,14 +1455,7 @@ export default function Applications() {
                       />
                     </td>
                     <td>{record.dateApplied ?? '—'}</td>
-                    <td
-                      className={
-                        record.followUpDate &&
-                        record.followUpDate <= localDate()
-                          ? 'due-date'
-                          : ''
-                      }
-                    >
+                    <td className={followUpDue(record) ? 'due-date' : ''}>
                       {record.followUpDate ?? '—'}
                     </td>
                     <td>{record.updatedAt.slice(0, 10)}</td>
@@ -998,6 +1492,16 @@ export default function Applications() {
                           {record.jobTitle}
                         </button>
                         <p>{record.company}</p>
+                        {record.jobUrl && (
+                          <a
+                            className="vacancy-shortcut"
+                            href={record.jobUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Open vacancy <ExternalLink size={13} />
+                          </a>
+                        )}
                         {record.fictional && (
                           <span className="tag">Fictional</span>
                         )}
@@ -1084,6 +1588,14 @@ export default function Applications() {
                   () => service.delete(current),
                   'Application deleted',
                   true,
+                  true,
+                )
+              }
+              schedule={(input) =>
+                run(
+                  () => service.edit(current, input),
+                  'Dates updated',
+                  false,
                   true,
                 )
               }

@@ -4,6 +4,7 @@ import {
   DemoEmailProvider,
 } from '../domain/email/providers/local';
 import { syncPreferencesSchema } from '../domain/email/providers/types';
+import { useNavigation } from '../state/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Mail, FileUp, FlaskConical, CheckCircle2, Clock3 } from 'lucide-react';
 import {
@@ -395,6 +396,13 @@ export default function EmailUpdates() {
   const [activities, setActivities] = useState<ApplicationActivity[]>([]);
   const [updates, setUpdates] = useState<EmailUpdate[]>([]);
   const [selected, setSelected] = useState<string>();
+  const { emailIntent, clearEmailIntent } = useNavigation();
+  useEffect(() => {
+    if (emailIntent) {
+      setSelected(emailIntent);
+      clearEmailIntent();
+    }
+  }, [emailIntent, clearEmailIntent]);
   const [filter, setFilter] = useState<
     'pending' | 'all' | 'confirmed' | 'dismissed'
   >('pending');

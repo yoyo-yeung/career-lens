@@ -1,4 +1,8 @@
-import { jobApplicationSchema, type JobApplication } from './application';
+import {
+  jobApplicationSchema,
+  duplicateVacancyEvidence,
+  type JobApplication,
+} from './application';
 import { importActivity, type CsvRow } from './portability';
 import type { Change } from '../persistence/applicationRepository';
 
@@ -12,38 +16,21 @@ export type ReviewedRow = CsvRow & {
   after?: JobApplication;
 };
 
-const folded = (value?: string) =>
-  value?.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
-function urlKey(value?: string) {
-  if (!value) return undefined;
-  const url = new URL(value);
-  url.hash = '';
-  return url.href;
-}
 function candidatesFor(
   record: JobApplication,
   existing: JobApplication[],
 ): Candidate[] {
   return existing.flatMap((candidate) => {
-    const reasons: string[] = [];
-    const sameCompany = folded(record.company) === folded(candidate.company);
-    if (record.id === candidate.id) reasons.push('Same application ID');
-    if (record.jobUrl && urlKey(record.jobUrl) === urlKey(candidate.jobUrl))
-      reasons.push('Same job URL');
-    if (
-      sameCompany &&
-      record.jobReference &&
-      folded(record.jobReference) === folded(candidate.jobReference)
-    )
-      reasons.push('Same company and job reference');
-    const strong = reasons.length > 0;
-    if (sameCompany && folded(record.jobTitle) === folded(candidate.jobTitle)) {
-      reasons.push('Similar company and role — may be a different vacancy');
-    }
-    return reasons.length ? [{ record: candidate, reasons, strong }] : [];
+    const vacancy = duplicateVacancyEvidence(record, candidate);
+    const sameId = record.id === candidate.id;
+    const reasons = sameId
+      ? ['Same application ID', ...vacancy.reasons]
+      : vacancy.reasons;
+    return reasons.length
+      ? [{ record: candidate, reasons, strong: sameId || vacancy.strong }]
+      : [];
   });
 }
-
 export function buildCsvPlan(
   rows: CsvRow[],
   existing: JobApplication[],

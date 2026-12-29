@@ -1,7 +1,21 @@
 import { z } from 'zod';
+import { savedFilterSchema } from './productivity';
 import { freeModelSchema, summaryModeSchema } from './jobs/captureSchema';
 
 export const preferencesSchema = z.object({
+  savedFilters: z
+    .array(savedFilterSchema)
+    .max(50)
+    .refine(
+      (filters) =>
+        new Set(filters.map((filter) => filter.id)).size === filters.length,
+      'Saved filters require distinct IDs',
+    )
+    .default([]),
+  personalSkills: z
+    .array(z.string().trim().min(1).max(150))
+    .max(500)
+    .default([]),
   theme: z.enum(['light', 'dark']).default('light'),
   aiEnabled: z.boolean().default(false),
   aiExtraction: z.boolean().default(false),

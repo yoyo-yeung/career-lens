@@ -1,0 +1,265 @@
+import { useMemo, useState } from 'react';
+import {
+  ArrowRight,
+  CalendarClock,
+  ClipboardCheck,
+  Clock3,
+  Mail,
+  Plus,
+  BriefcaseBusiness,
+  Bookmark,
+  History,
+} from 'lucide-react';
+import {
+  dashboardQueues,
+  queueLabels,
+  type ApplicationQueue,
+} from '../domain/productivity';
+import { localDate, type JobApplication } from '../domain/application';
+import { useNavigation } from '../state/navigation';
+import { useWorkspaceSnapshot } from './useWorkspaceSnapshot';
+import { categoryLabels } from '../domain/email/models';
+
+const icons = {
+  awaiting: Clock3,
+  interviews: CalendarClock,
+  assessments: ClipboardCheck,
+  'follow-ups': CalendarClock,
+  saved: Bookmark,
+  recent: History,
+};
+const details: Record<ApplicationQueue, string> = {
+  awaiting: 'Applied, acknowledged or under review',
+  interviews: 'Scheduled or date not yet recorded',
+  assessments: 'Assessment stage, including overdue deadlines',
+  'follow-ups': 'Due today or overdue',
+  saved: 'Saved in the last 7 days',
+  recent: 'Updated in the last 7 days',
+};
+function rowDetail(record: JobApplication, queue: ApplicationQueue) {
+  if (queue === 'interviews')
+    return record.interviewDate ?? 'Date not recorded';
+  if (queue === 'assessments')
+    return record.assessmentDeadline ?? 'Deadline not recorded';
+  if (queue === 'follow-ups') return record.followUpDate;
+  if (queue === 'awaiting') return record.dateApplied ?? record.status;
+  return localDate(
+    new Date(queue === 'saved' ? record.createdAt : record.updatedAt),
+  );
+}
+export default function Dashboard({ now }: { now: Date }) {
+  const { snapshot, error } = useWorkspaceSnapshot();
+  const { navigate, openApplications, openEmail } = useNavigation();
+  const [includeFictional, setIncludeFictional] = useState(false);
+  const today = localDate(now);
+  const data = useMemo(
+    () =>
+      dashboardQueues(
+        snapshot?.applications ?? [],
+        snapshot?.emailUpdates ?? [],
+        includeFictional,
+        today,
+      ),
+    [snapshot, includeFictional, today],
+  );
+  const visibleRecords =
+    snapshot?.applications.filter(
+      (record) => !record.deletedAt && (includeFictional || !record.fictional),
+    ) ?? [];
+  return (
+    <>
+      <div className="tracker-heading">
+        <div className="page-heading">
+          <h1>Dashboard</h1>
+          <p>
+            {now.toLocaleDateString(undefined, {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            })}{' '}
+            · Your job search at a glance
+          </p>
+        </div>
+        <div className="inline-actions">
+          <button
+            className="primary-button"
+            onClick={() => openApplications({ action: 'new' })}
+          >
+            <Plus size={18} /> New application
+          </button>
+          <button
+            className="secondary-button"
+            onClick={() => openApplications({})}
+          >
+            View applications <ArrowRight size={16} />
+          </button>
+        </div>
+      </div>
+      <div className="dashboard-toolbar">
+        <div className="inline-actions">
+          <BriefcaseBusiness size={17} />
+          <strong>
+            {visibleRecords.length} tracked{' '}
+            {visibleRecords.length === 1 ? 'vacancy' : 'vacancies'}
+          </strong>
+          <button
+            className="secondary-button"
+            onClick={() => navigate('analytics')}
+          >
+            View analytics
+          </button>
+        </div>
+        <label className="filter-check">
+          <input
+            type="checkbox"
+            checked={includeFictional}
+            onChange={(event) => setIncludeFictional(event.target.checked)}
+          />{' '}
+          Include fictional examples
+        </label>
+      </div>
+      {error && (
+        <p role="alert" className="error-message">
+          {error}
+        </p>
+      )}
+      {!snapshot && !error && <p role="status">Loading workspace…</p>}
+      {snapshot && (
+        <div className="dashboard-grid">
+          {data.queues.slice(0, 1).map(({ queue, records }) => (
+            <QueueCard
+              key={queue}
+              queue={queue}
+              records={records}
+              includeFictional={includeFictional}
+            />
+          ))}
+          <section
+            className="panel dashboard-card"
+            aria-labelledby="dashboard-mail-heading"
+          >
+            <div className="dashboard-card-heading">
+              <span className="feature-icon">
+                <Mail size={20} />
+              </span>
+              <strong className="dashboard-count">{data.pending.length}</strong>
+            </div>
+            <h2 id="dashboard-mail-heading">New email update suggestions</h2>
+            <p>Awaiting your confirmation</p>
+            {data.pending.length ? (
+              <ul className="dashboard-list">
+                {data.pending.slice(0, 3).map((update) => (
+                  <li key={update.id}>
+                    <button
+                      className="dashboard-row"
+                      onClick={() => openEmail(update.id)}
+                    >
+                      <span>
+                        <strong>{categoryLabels[update.category]}</strong>
+                        <small>
+                          {update.senderDomain ?? 'Sender unknown'}
+                          {update.fictional ? ' · Fictional' : ''}
+                        </small>
+                      </span>
+                      <ArrowRight size={16} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="dashboard-empty">No pending email suggestions.</p>
+            )}
+            <button
+              className="secondary-button dashboard-action"
+              onClick={() => navigate('email')}
+            >
+              Review email updates <ArrowRight size={15} />
+            </button>
+          </section>
+          {data.queues.slice(1).map(({ queue, records }) => (
+            <QueueCard
+              key={queue}
+              queue={queue}
+              records={records}
+              includeFictional={includeFictional}
+            />
+          ))}
+        </div>
+      )}
+      <p className="keyboard-help">
+        Keyboard shortcuts <kbd>Alt</kbd> + <kbd>N</kbd> new application ·{' '}
+        <kbd>Alt</kbd> + <kbd>F</kbd> search applications · <kbd>Esc</kbd> close
+        details
+      </p>
+    </>
+  );
+}
+function QueueCard({
+  queue,
+  records,
+  includeFictional,
+}: {
+  queue: ApplicationQueue;
+  records: JobApplication[];
+  includeFictional: boolean;
+}) {
+  const open = useNavigation((state) => state.openApplications);
+  const Icon = icons[queue];
+  return (
+    <section
+      className="panel dashboard-card"
+      aria-labelledby={'queue-' + queue}
+    >
+      <div className="dashboard-card-heading">
+        <span className="feature-icon">
+          <Icon size={20} />
+        </span>
+        <strong className="dashboard-count">{records.length}</strong>
+      </div>
+      <h2 id={'queue-' + queue}>{queueLabels[queue]}</h2>
+      <p>{details[queue]}</p>
+      {records.length ? (
+        <ul className="dashboard-list">
+          {records.slice(0, 3).map((record) => (
+            <li key={record.id}>
+              <button
+                className="dashboard-row"
+                onClick={() => open({ id: record.id, includeFictional })}
+              >
+                <span>
+                  <strong>{record.jobTitle}</strong>
+                  <small>
+                    {record.company}
+                    {record.fictional ? ' · Fictional' : ''}
+                  </small>
+                </span>
+                <span className="dashboard-row-date">
+                  {rowDetail(record, queue)}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="dashboard-empty">Nothing to review here.</p>
+      )}
+      <button
+        className="secondary-button dashboard-action"
+        onClick={() => open({ queue, includeFictional })}
+      >
+        View{' '}
+        {queue === 'recent'
+          ? 'recent updates'
+          : queue === 'saved'
+            ? 'saved vacancies'
+            : queue === 'follow-ups'
+              ? 'follow-ups'
+              : queue === 'awaiting'
+                ? 'awaiting response'
+                : queue}{' '}
+        <ArrowRight size={15} />
+      </button>
+    </section>
+  );
+}
