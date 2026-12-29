@@ -1,4 +1,6 @@
 import EmailUpdates from './features/EmailUpdates';
+import MailboxSettings from './features/MailboxSettings';
+import { foregroundMailboxTick } from './features/mailboxContext';
 import AiSettings from './features/AiSettings';
 import { useEffect, useState } from 'react';
 import { repository, storageMessage } from './features/applicationContext';
@@ -121,6 +123,9 @@ function SettingsPage() {
         <h2>Optional integrations</h2>
         <AiSettings />
       </section>
+      <section className="panel">
+        <MailboxSettings />
+      </section>
     </>
   );
 }
@@ -136,7 +141,11 @@ export default function App() {
       .initialisePreferences()
       .catch((error) => setWorkspaceError(storageMessage(error)));
     const timer = window.setInterval(() => setNow(new Date()), 60_000);
-    return () => window.clearInterval(timer);
+    const mailboxTimer = window.setInterval(foregroundMailboxTick, 15_000);
+    return () => {
+      window.clearInterval(timer);
+      window.clearInterval(mailboxTimer);
+    };
   }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = preferences.theme;

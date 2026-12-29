@@ -78,6 +78,16 @@ function parameter(header: string, name: string) {
     ?.slice(1)
     .find((value) => value !== undefined);
 }
+export function emailHtmlText(html: string) {
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  template.content
+    .querySelectorAll(
+      'blockquote, .gmail_quote, .yahoo_quoted, .moz-cite-prefix, #divRplyFwdMsg',
+    )
+    .forEach((element) => element.remove());
+  return sourceText(template.innerHTML);
+}
 function inlineText(
   raw: string,
   depth = 0,
@@ -147,14 +157,7 @@ function inlineText(
     parameter(type, 'charset') ?? 'utf-8',
   ).slice(0, MAX_TEXT_LENGTH);
   if (/^text\/html/i.test(type)) {
-    const template = document.createElement('template');
-    template.innerHTML = decoded;
-    template.content
-      .querySelectorAll(
-        'blockquote, .gmail_quote, .yahoo_quoted, .moz-cite-prefix, #divRplyFwdMsg',
-      )
-      .forEach((element) => element.remove());
-    result.html.push(sourceText(template.innerHTML));
+    result.html.push(emailHtmlText(decoded));
   } else result.plain.push(decoded);
   return result;
 }

@@ -8,7 +8,7 @@ CareerLens supports credential-free application tracking with a sortable table a
 
 Open Applications to add a job or load explicitly labelled fictional examples. Select a role to view its details and activity history. Settings provides guided CSV import with mapping, validation and duplicate review, all-record and activity exports, a blank template, versioned JSON merge or explicitly confirmed replace restoration, backup reminders and demo data loading. Export filtered or selected records from Applications. See [Data portability](docs/data-portability.md) for formats and restoration behavior. Undo is available for the latest tracker change during the current visit to Applications.
 
-Capture advertisements manually, from pasted text or HTML, JobPosting JSON-LD, or the optional Chrome/Edge browser extension. Build and install it locally with the [browser extension guide](docs/browser-extension.md). Local extraction and optional OpenRouter processing provide editable suggestions and independently optional summaries. See [Job extraction](docs/job-extraction.md). Open Email updates to classify pasted recruitment messages and .eml exports locally, review ranked application matches and confirm status changes. Fictional demonstration emails are available. See [Email classification](docs/email-classification.md). Analytics and connected mailbox integration remain planned.
+Capture advertisements manually, from pasted text or HTML, JobPosting JSON-LD, or the optional Chrome/Edge browser extension. Build and install it locally with the [browser extension guide](docs/browser-extension.md). Local extraction and optional OpenRouter processing provide editable suggestions and independently optional summaries. See [Job extraction](docs/job-extraction.md). Open Email updates to classify pasted recruitment messages and .eml exports locally, review ranked application matches and confirm status changes. Fictional demonstration emails are available. See [Email classification](docs/email-classification.md). Optional Gmail and Outlook adapters are available with user-supplied OAuth configuration. See [Email integration](docs/email-integration.md) and [Privacy](docs/privacy.md). Analytics remains planned.
 
 ## Getting started
 
@@ -55,4 +55,4 @@ The app uses React, TypeScript, Vite and Tailwind. The stack includes Dexie for 
 
 See [Architecture](docs/architecture.md), [Roadmap](ROADMAP.md) and [repository instructions](AGENTS.md).
 
-The core application keeps application records in local browser storage and supports CSV import/export and JSON backups. AI and email integrations will be optional.
+The core application keeps application records in local browser storage and supports CSV import/export and JSON backups. AI and email integrations are optional.

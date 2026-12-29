@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CareerLens privacy policy</title>
+    <style>
+      body {
+        font:
+          1rem/1.65 system-ui,
+          sans-serif;
+        max-width: 48rem;
+        margin: 3rem auto;
+        padding: 0 1.25rem;
+        color: #233146;
+        background: #f7f9fc;
+      }
+      a {
+        color: #1757a5;
+      }
+      h1,
+      h2 {
+        line-height: 1.2;
+      }
+      h2 {
+        margin-top: 2rem;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          color: #e5eaf2;
+          background: #172131;
+        }
+        a {
+          color: #9dcaff;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a href="./">Back to CareerLens</a>
+    <h1>Privacy policy</h1>
+    <p>
+      CareerLens is a static application that runs in your browser. Application
+      records and review history are stored locally in IndexedDB. Mailbox
+      integration is optional and the developers operate no mailbox-processing
+      server.
+    </p>
+    <h2>Mailbox access and use</h2>
+    <p>
+      When you connect Gmail or Outlook, your browser communicates directly with
+      the selected identity provider and mailbox API. CareerLens requests
+      read-only permission to your mailbox to find recruitment correspondence
+      within the configured date and filters, classify it and suggest matches to
+      your applications. You confirm any application changes. The underlying
+      permission covers the mailbox; filters only narrow queries.
+    </p>
+    <p>
+      CareerLens does not send, modify or delete mailbox messages. It skips
+      attachments and converts HTML to inert text without loading remote
+      resources or following links. Complete message text, subjects and sender
+      addresses are transient. Review records retain hashed identifiers, sender
+      domain, timestamps, classification and matching evidence, review decisions
+      and permitted original-message references. Mailbox content is never shared
+      with OpenRouter, any other AI provider or analytics service.
+    </p>
+    <p>
+      Use of information received from Google APIs follows the
+      <a
+        href="https://developers.google.com/terms/api-services-user-data-policy"
+        >Google API Services User Data Policy</a
+      >, including Limited Use. Microsoft mailbox access follows the
+      <a
+        href="https://learn.microsoft.com/en-us/legal/microsoft-apis/terms-of-use"
+        >Microsoft APIs Terms of Use</a
+      >.
+    </p>
+    <h2>Storage and credentials</h2>
+    <p>
+      OAuth credentials are held in memory. Public client IDs, filtering
+      preferences, account-scoped sync references and counts are stored locally,
+      outside JSON backups and CSV exports. Review metadata and confirmed
+      application history may appear in user-created backups. Protect downloaded
+      files and delete those you no longer need.
+    </p>
+    <h2>Control and deletion</h2>
+    <p>
+      Disconnect in Settings to end local access. Gmail attempts to revoke
+      consent when an active token is available. You can revoke data access at
+      any time through
+      <a href="https://myaccount.google.com/permissions"
+        >Google account permissions</a
+      >,
+      <a href="https://account.live.com/consent/Manage"
+        >Microsoft personal account consent</a
+      >
+      or
+      <a href="https://myapps.microsoft.com/"
+        >Microsoft organisational app permissions</a
+      >. Confirm removal of local mailbox data in Settings to delete suggestions
+      and sync references. Confirmed application records and history remain
+      under your control. Delete those records separately if desired, or clear
+      site storage to erase all local CareerLens data. Backup files you
+      downloaded remain under your control.
+    </p>
+    <p>
+      GitHub Pages hosts CareerLens static assets and its own privacy practices
+      apply when you access the site.
+    </p>
+  </body>
+</html>

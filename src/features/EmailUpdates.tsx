@@ -1,3 +1,9 @@
+import { useMailbox, syncMailbox, cancelMailboxSync } from './mailboxContext';
+import {
+  ManualEmailProvider,
+  DemoEmailProvider,
+} from '../domain/email/providers/local';
+import { syncPreferencesSchema } from '../domain/email/providers/types';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Mail, FileUp, FlaskConical, CheckCircle2, Clock3 } from 'lucide-react';
 import {
@@ -124,6 +130,13 @@ function Review({
           : 'Received date unknown'}{' '}
         {update.fictional && ' · Fictional demo'}
       </p>
+      {update.originalMessageUrl && (
+        <p>
+          <a href={update.originalMessageUrl} target="_blank" rel="noreferrer">
+            Open original message ({update.mailboxProvider})
+          </a>
+        </p>
+      )}
       <h3>Classification evidence</h3>
       <ul className="email-evidence">
         {update.classificationEvidence.map((evidence, index) => (
@@ -377,6 +390,7 @@ function Review({
 }
 
 export default function EmailUpdates() {
+  const mailbox = useMailbox();
   const [records, setRecords] = useState<JobApplication[]>([]);
   const [activities, setActivities] = useState<ApplicationActivity[]>([]);
   const [updates, setUpdates] = useState<EmailUpdate[]>([]);
@@ -408,7 +422,7 @@ export default function EmailUpdates() {
     void refresh()
       .catch((error) => setError(storageMessage(error)))
       .finally(() => setLoading(false));
-  }, []);
+  }, [mailbox.revision]);
   async function run(action: () => Promise<void>, propagate = false) {
     if (working.current) return;
     working.current = true;
@@ -427,6 +441,19 @@ export default function EmailUpdates() {
     }
   }
   async function analyse(input: EmailMessageInput) {
+    const provider = new ManualEmailProvider([input]);
+    await provider.connect();
+    try {
+      await provider.fetchRelevantMessages({
+        preferences: syncPreferencesSchema.parse({}),
+        signal: new AbortController().signal,
+        onMessage: analyseMessage,
+      });
+    } finally {
+      await provider.disconnect();
+    }
+  }
+  async function analyseMessage(input: EmailMessageInput) {
     const result = await emailService.importMessage(input);
     if (result.excerpt)
       setExcerpts((previous) => ({
@@ -445,7 +472,6 @@ export default function EmailUpdates() {
         ? 'This email was already imported. Pending suggestions were refreshed when possible; completed decisions were retained.'
         : 'Email classified and matched. Review the suggestion before applying an update.',
     );
-    return result;
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -471,20 +497,32 @@ export default function EmailUpdates() {
   async function demo() {
     await repository.importRecords(demoEmailApplications, demoEmailActivities);
     let added = 0;
-    for (const fixture of emailFixtures.filter(
-      (fixture) => fixture.id !== 'thread-1',
-    )) {
-      const result = await emailService.importMessage(fixture.message);
-      if (!result.duplicate) added++;
-      if (result.excerpt)
-        setExcerpts((previous) => ({
-          ...previous,
-          [result.update.id]: result.excerpt!,
-        }));
-      setSubjects((previous) => ({
-        ...previous,
-        [result.update.id]: fixture.message.subject,
-      }));
+    const provider = new DemoEmailProvider(
+      emailFixtures
+        .filter((fixture) => fixture.id !== 'thread-1')
+        .map((fixture) => fixture.message),
+    );
+    await provider.connect();
+    try {
+      await provider.fetchRelevantMessages({
+        preferences: syncPreferencesSchema.parse({}),
+        signal: new AbortController().signal,
+        onMessage: async (message) => {
+          const result = await emailService.importMessage(message);
+          if (!result.duplicate) added++;
+          if (result.excerpt)
+            setExcerpts((previous) => ({
+              ...previous,
+              [result.update.id]: result.excerpt!,
+            }));
+          setSubjects((previous) => ({
+            ...previous,
+            [result.update.id]: message.subject ?? '',
+          }));
+        },
+      });
+    } finally {
+      await provider.disconnect();
     }
     const duplicate = await emailService.importMessage(
       duplicateEmailFixture.message,
@@ -504,6 +542,23 @@ export default function EmailUpdates() {
     <>
       <div className="page-heading">
         <h1>Email updates</h1>
+        {mailbox.status === 'connected' && (
+          <div className="workflow-actions">
+            <button
+              className="primary-button"
+              disabled={mailbox.syncing}
+              onClick={() => void syncMailbox()}
+            >
+              Sync now
+            </button>
+            {mailbox.syncing && (
+              <button className="secondary-button" onClick={cancelMailboxSync}>
+                Cancel sync
+              </button>
+            )}
+          </div>
+        )}
+        {mailbox.message && <p role="status">{mailbox.message}</p>}
         <p>
           Classify recruitment messages locally, match applications and review
           suggested updates before applying them.

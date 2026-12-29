@@ -12,7 +12,7 @@ CareerLens is a static React single-page application with a relative Vite base p
 | State (`src/state/`)             | Zustand navigation and transient workspace state                                                  |
 | Domain (`src/domain/`)           | Zod schemas, application service, search, filtering, sorting, duplicate detection and portability |
 | Persistence (`src/persistence/`) | Repository interface, Dexie implementation, migrations and atomic writes                          |
-| Integrations                     | OpenRouter job adapter and planned email integration behind explicit user actions                 |
+| Integrations                     | OpenRouter job adapter and optional Gmail and Outlook adapters behind explicit user actions       |
 
 ## Data model and history
 
@@ -34,7 +34,7 @@ JSON backup version 2 contains all records (including deleted records), activity
 
 Original advertisements can be entered manually, pasted as text or inert HTML, or imported as JobPosting JSON-LD or versioned extension capture JSON. Structured values take priority over rule-based and optional OpenRouter suggestions. Extraction evidence and summary methods are retained alongside the original source. The optional Manifest V3 extension in `extension/` uses a one-shot isolated active-tab script and transfers allowlisted, validated JSON via clipboard or local file. The extension and website are separate static builds with separate origins and no shared database. See [Job extraction](job-extraction.md) and the [browser extension guide](browser-extension.md) for capture formats and installation.
 
-Email updates use user-supplied pasted messages and .eml files. A deterministic classifier and Fuse.js-assisted matching present suggestions for explicit review. Only hashed message identifiers, minimal evidence, decisions and links are persisted. Confirmed email activities and status updates are transactional, with chronology guards. See [Email classification](email-classification.md). Optional direct email integration remains planned.
+Email updates use user-supplied pasted messages and .eml files. A deterministic classifier and Fuse.js-assisted matching present suggestions for explicit review. Only hashed message identifiers, minimal evidence, decisions and links are persisted. Confirmed email activities and status updates are transactional, with chronology guards. See [Email classification](email-classification.md). Gmail and Outlook adapters use browser OAuth, read-only API requests, and the same review service. Account-scoped sync checkpoints and nonsecret connection preferences are stored under CareerLens-specific local storage keys outside database backups. MSAL uses a separate redirect bridge entry point. See [Email integration](email-integration.md).
 
 Optional AI extraction and independently selected summarisation operate on explicitly consented job advertisement text. OpenRouter catalog pricing and availability are verified before free-model requests; local fallback handles provider failures. AI output will pass Zod validation and user review. Credentials remain transient in memory and excluded from persistent records, backups, build assets and source control.
 

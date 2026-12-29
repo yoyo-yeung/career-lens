@@ -33,6 +33,53 @@ export const categoryLabels: Record<EmailCategory, string> = {
 };
 const optionalId = z.string().trim().min(1).max(1000).optional();
 const datetime = z.string().datetime();
+const mailboxFields = {
+  mailboxReferenceKey: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
+  mailboxProvider: z.enum(['gmail', 'outlook']).optional(),
+  originalMessageUrl: z
+    .string()
+    .max(4000)
+    .url()
+    .refine((value) => {
+      try {
+        const url = new URL(value);
+        if (
+          url.protocol !== 'https:' ||
+          url.username ||
+          url.password ||
+          url.port
+        )
+          return false;
+        if (url.hostname === 'mail.google.com') {
+          return (
+            /^\/mail\/u\/0\/$/.test(url.pathname) &&
+            !url.search &&
+            /^#all\/[a-zA-Z0-9_-]+$/.test(url.hash)
+          );
+        }
+        return (
+          [
+            'outlook.office.com',
+            'outlook.office365.com',
+            'outlook.live.com',
+          ].includes(url.hostname) &&
+          !url.hash &&
+          /^\/(?:mail|owa)(?:\/|$)/i.test(url.pathname) &&
+          [...url.searchParams.keys()].every((key) =>
+            ['itemid', 'exvsurl', 'viewmodel', 'ispopout'].includes(
+              key.toLowerCase(),
+            ),
+          )
+        );
+      } catch {
+        return false;
+      }
+    })
+    .optional(),
+};
 export const emailMessageSchema = z
   .object({
     providerMessageId: optionalId,
@@ -41,7 +88,10 @@ export const emailMessageSchema = z
     subject: z.string().trim().max(1000).default(''),
     receivedAt: datetime.optional(),
     content: z.string().max(100_000),
-    source: z.enum(['paste', 'eml', 'demo']).default('paste'),
+    source: z
+      .enum(['paste', 'eml', 'demo', 'gmail', 'outlook'])
+      .default('paste'),
+    ...mailboxFields,
   })
   .refine((value) => Boolean(value.subject || value.content.trim()), {
     message: 'Enter an email subject or message content.',
@@ -59,6 +109,7 @@ export type MatchingCandidate = z.infer<typeof matchingCandidateSchema>;
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 export const emailUpdateSchema = z
   .object({
+    ...mailboxFields,
     id: hash, // Provider key when available; otherwise the content fingerprint.
     fingerprint: hash,
     providerKey: hash.optional(),
@@ -132,7 +183,7 @@ export function senderDomain(sender?: string) {
   return address && /^[a-z0-9.-]+$/.test(address) ? address : undefined;
 }
 
-async function hashText(value: string) {
+export async function hashText(value: string) {
   const digest = await crypto.subtle.digest(
     'SHA-256',
     new TextEncoder().encode(value),
