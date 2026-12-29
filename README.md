@@ -106,9 +106,9 @@ npm run build:extension
 
 Open `chrome://extensions` or `edge://extensions`, enable Developer mode, choose **Load unpacked** and select `extension/dist/`.
 
-The CI workflow builds and tests the unpacked extension, then packages it as `careerlens-job-capture.zip`. A successful workflow run provides a **careerlens-job-capture** artifact. On a deployed Pages site the direct archive is under `downloads/careerlens-job-capture.zip` relative to the application root. Extract the archive before choosing **Load unpacked**.
+In CareerLens, open **Settings → Browser extension** or choose **Import extension capture** when adding an application. Both provide a ZIP download and installation instructions for Chrome and Edge. Extract the archive before choosing **Load unpacked**.
 
-To package locally after building the site and extension, run `npm run package:extension` using a system with the `zip` command installed. The archive is generated at `dist/downloads/careerlens-job-capture.zip`. No extension marketplace publication has been performed.
+The development and production build scripts automatically build and package the extension using the system `zip` command. The production archive is available at `dist/downloads/careerlens-job-capture.zip`. A successful CI run also provides a **careerlens-job-capture** artifact. No extension marketplace publication has been performed.
 
 See [browser extension build and installation](docs/browser-extension.md).
 
@@ -137,7 +137,7 @@ See [analytics methodology](docs/analytics-methodology.md).
 
 ## Installation
 
-Use Node.js 20.19+, 22.13+ or a supported 24+ release, with npm.
+Use Node.js 20.19+, 22.13+ or a supported 24+ release, with npm and the system `zip` command (available on macOS and Linux, or via a compatible shell on Windows).
 
 ```sh
 git clone https://github.com/yoyo-yeung/career-lens.git
@@ -181,7 +181,7 @@ The suite can also target an already-built static file server using the `CAREERL
 
 ## Deployment
 
-The [GitHub Actions workflow](.github/workflows/pages.yml) validates main-branch pushes, pull requests and manually dispatched builds. It installs locked dependencies with `npm ci`, runs lint, format checks, type checks, tests, production browser scenarios and extension tests, and creates the extension archive. Main-branch builds upload a Pages artifact and deploy it using GitHub's Pages actions. Pull requests only validate.
+The [GitHub Actions workflow](.github/workflows/pages.yml) validates main-branch pushes, pull requests and manually dispatched builds. It installs locked dependencies with `npm ci`, runs lint, format checks, type checks, tests, production browser scenarios and extension tests, and creates the extension archive during the production build. Main-branch builds upload a Pages artifact and deploy it using GitHub's Pages actions. Pull requests only validate.
 
 For an authorised release:
 

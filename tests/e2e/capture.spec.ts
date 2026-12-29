@@ -1,4 +1,39 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+
+test('downloads the extension and shows installation instructions', async ({
+  page,
+}) => {
+  await page.goto('./');
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  await nav.getByRole('button', { name: 'Settings' }).click();
+  const downloadLink = page.getByRole('link', {
+    name: 'Download extension (ZIP)',
+  });
+  await expect(
+    page.getByText('chrome://extensions', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('edge://extensions', { exact: true }),
+  ).toBeVisible();
+  const downloadPromise = page.waitForEvent('download');
+  await downloadLink.click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('careerlens-job-capture.zip');
+  const archive = await readFile(await download.path());
+  expect(archive.subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
+  expect(archive.includes('manifest.json')).toBe(true);
+  await nav.getByRole('button', { name: 'Applications' }).click();
+  await page.getByRole('button', { name: 'New application' }).click();
+  await page.getByLabel('Capture method').selectOption('extension');
+  await expect(downloadLink).toBeVisible();
+  await page
+    .getByText('Installation and usage instructions', { exact: true })
+    .click();
+  await expect(
+    page.getByText('chrome://extensions', { exact: true }),
+  ).toBeVisible();
+});
 
 test('local job capture preserves raw source and allows independent summary changes', async ({
   page,

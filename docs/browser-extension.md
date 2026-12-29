@@ -15,17 +15,15 @@ The unpacked extension is generated in `extension/dist/`. That directory contain
 
 ## Download and package
 
-The GitHub Actions workflow builds and tests the extension, uploads a **careerlens-job-capture** artifact, and includes the ZIP archive in the deployed site's `downloads/careerlens-job-capture.zip` path. The live Pages deployment is pending verification.
+Open **Settings → Browser extension** in CareerLens, or choose **Import extension capture** when adding an application, to download the ZIP and view installation instructions. The GitHub Actions workflow builds and tests the extension, uploads a **careerlens-job-capture** artifact, and includes the ZIP archive in the deployed site's `downloads/careerlens-job-capture.zip` path. The live Pages deployment is pending verification.
 
-For a local archive, use the system `zip` utility (available on macOS and commonly installed on Linux) after building:
+The development and production build commands automatically generate the archive with the system `zip` utility (available on macOS and commonly installed on Linux). For a production archive, run:
 
 ```sh
 npm run build
-npm run build:extension
-npm run package:extension
 ```
 
-The script packages the existing `extension/dist` build into `dist/downloads/careerlens-job-capture.zip`, with `manifest.json` at the archive root. Extract the archive into a directory before choosing **Load unpacked**. A new site build clears generated site artifacts, so package after building. The unpacked build itself needs only Node/npm and works without the ZIP utility.
+The packaging script creates `public/downloads/careerlens-job-capture.zip`, with `manifest.json` at the archive root. Vite serves it in development and copies it into `dist/downloads/` for production. Extract the archive into a directory before choosing **Load unpacked**. To regenerate only the archive, run `npm run build:extension` followed by `npm run package:extension`. The unpacked build itself needs only Node/npm and works without the ZIP utility.
 
 ## Install an unpacked extension
 
@@ -33,14 +31,14 @@ Chrome
 
 1. Open `chrome://extensions`.
 2. Enable Developer mode.
-3. Choose **Load unpacked** and select the repository's `extension/dist` directory.
+3. Choose **Load unpacked** and select the extracted folder containing `manifest.json` (or the repository's `extension/dist` directory).
 4. Pin CareerLens Job Capture in the browser's extensions menu if desired.
 
 Microsoft Edge
 
 1. Open `edge://extensions`.
 2. Enable Developer mode.
-3. Choose **Load unpacked** and select `extension/dist`.
+3. Choose **Load unpacked** and select the extracted folder containing `manifest.json` (or `extension/dist`).
 4. Make CareerLens Job Capture available in the toolbar.
 
 After rebuilding, use Reload on the installed extension's management card. Installation is local and requires no extension-store publication.

@@ -14,6 +14,7 @@ import { jobFixtures } from '../domain/jobs/fixtures';
 import { jobServices, useAiSession } from './aiSession';
 import { useWorkspacePreferences } from './useWorkspacePreferences';
 import { processingError } from '../domain/jobs/jobExtractionService';
+import ExtensionSetup from './ExtensionSetup';
 
 const label = (field: string) =>
   field
@@ -187,6 +188,7 @@ export default function JobCapture({
           )}
           {method === 'extension' && (
             <div className="extension-import-hint">
+              <ExtensionSetup />
               <p>
                 Copy capture JSON from the CareerLens browser extension, then
                 paste it here or choose its downloaded JSON file. Review the

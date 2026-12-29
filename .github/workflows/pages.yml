@@ -41,8 +41,6 @@ jobs:
           CAREERLENS_PREBUILT: '1'
       - name: Build and test unpacked browser extension
         run: npm run test:extension
-      - name: Package tested extension
-        run: npm run package:extension
       - uses: actions/upload-artifact@v4
         with:
           name: careerlens-job-capture

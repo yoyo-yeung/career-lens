@@ -20,10 +20,10 @@ const manifest = JSON.parse(
 if (manifest.manifest_version !== 3 || !manifest.action?.default_popup)
   throw new Error('Build the Manifest V3 extension before packaging.');
 
-const destination = join(root, 'dist', 'downloads');
+const destination = join(root, 'public', 'downloads');
 mkdirSync(destination, { recursive: true });
 copyFileSync(join(root, 'LICENSE'), join(extension, 'LICENSE'));
-copyFileSync(join(root, 'LICENSE'), join(root, 'dist', 'LICENSE'));
+copyFileSync(join(root, 'LICENSE'), join(root, 'public', 'LICENSE'));
 const temporary = mkdtempSync(join(destination, '.package-'));
 const archive = join(temporary, 'careerlens-job-capture.zip');
 const output = join(destination, 'careerlens-job-capture.zip');

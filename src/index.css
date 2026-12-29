@@ -1070,6 +1070,32 @@ button:disabled {
 .capture-panel .workflow-actions {
   margin-top: 4px;
 }
+.extension-setup {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin: 12px 0;
+}
+.extension-setup details {
+  width: 100%;
+  font-size: 14px;
+}
+.extension-setup summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.extension-setup ol {
+  list-style: decimal;
+  padding-inline-start: 24px;
+  margin: 12px 0;
+}
+.extension-setup li + li {
+  margin-top: 8px;
+}
+.extension-setup code {
+  overflow-wrap: anywhere;
+}
 .capture-hint {
   font-size: 12px;
 }

@@ -10,6 +10,7 @@ import { repository, storageMessage } from './features/applicationContext';
 import { useWorkspacePreferences } from './features/useWorkspacePreferences';
 import { backupReminderDue } from './domain/preferences';
 import Dashboard from './features/Dashboard';
+import ExtensionSetup from './features/ExtensionSetup';
 import {
   BarChart3,
   BriefcaseBusiness,
@@ -20,6 +21,7 @@ import {
   ShieldCheck,
   Target,
   Moon,
+  Puzzle,
   Sun,
 } from 'lucide-react';
 import { useNavigation } from './state/navigation';
@@ -80,6 +82,13 @@ function SettingsPage() {
         </div>
         <h2>Data management</h2>
         <DataManagement />
+      </section>
+      <section className="panel">
+        <div className="feature-icon">
+          <Puzzle size={23} aria-hidden="true" />
+        </div>
+        <h2>Browser extension</h2>
+        <ExtensionSetup expanded />
       </section>
       <section className="panel">
         <div className="feature-icon">

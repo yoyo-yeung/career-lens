@@ -1,5 +1,7 @@
 node_modules/
 dist/
+public/downloads/careerlens-job-capture.zip
+public/LICENSE
 coverage/
 playwright-report/
 test-results/
