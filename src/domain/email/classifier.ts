@@ -31,8 +31,8 @@ const rules: Rule[] = [
     status: 'Offer',
     evidence: 'Explicit employment offer',
     patterns: [
-      /\b(?:pleased|delighted|thrilled|excited|happy) to offer (?:you|the)\b/i,
-      /\b(?:offer you (?:the |a |an )?(?:role|position|job|employment)|offer of employment|(?:formal|conditional|job|employment) offer(?: letter)?|offer letter (?:attached|for)|we (?:would like to|are offering) offer you)\b/i,
+      /\boffer you (?:the |a |an )?(?:(?!(?:chance|opportunity|interview|assessment|test|feedback|discussion)\b)[\p{L}\p{N}'’()-]+\s+){0,8}(?:role|position|job|employment)\b(?!\s+(?:interview|assessment|search|application))/iu,
+      /\b(?:offer of employment|(?:formal|conditional|job|employment) offer(?: letter)?|offer letter (?:attached|for))\b/i,
     ],
   },
   {
@@ -48,7 +48,7 @@ const rules: Rule[] = [
     status: 'Interview',
     evidence: 'Explicit interview invitation or scheduling request',
     patterns: [
-      /\b(?:interview invitation|invite you (?:to|for|to attend) (?:an? |the )?interview|(?:schedule|arrange|book|attend|join|confirm|conduct) (?:an? |your |the )?(?:(?:first|second|final|technical|video|phone|onsite|on-site) )?interview|interview (?:is scheduled|has been scheduled|confirmation|slot)|(?:interview|meet) with (?:our|the) (?:hiring|recruitment) team)\b/i,
+      /\b(?:interview invitation|offer you (?:an? )?interview|invite you (?:to|for|to attend) (?:an? |the )?interview|(?:schedule|arrange|book|attend|join|confirm|conduct) (?:an? |your |the )?(?:(?:first|second|final|technical|video|phone|onsite|on-site) )?interview|interview (?:is scheduled|has been scheduled|confirmation|slot)|(?:interview|meet) with (?:our|the) (?:hiring|recruitment) team)\b/i,
     ],
   },
   {
@@ -79,7 +79,7 @@ const rules: Rule[] = [
     status: 'Acknowledged',
     evidence: 'Receipt of an application confirmed',
     patterns: [
-      /\b(?:thank you for (?:applying|submitting your application|your application)|thanks for applying|(?:we have |we've |we )?received your application|(?:your )?application (?:has been |was )?received|confirm(?:ation of)? (?:the )?receipt of your application|application acknowledgement|application submission confirmation|application submitted successfully)\b/i,
+      /\b(?:thank you (?:again )?for (?:applying|submitting your application|your application)|thanks for applying|(?:we have|we've got|we've received|we have received|we got) your application|(?:we have |we've |we )?received your application|(?:your )?application (?:has been |was )?received|confirm(?:ation of)? (?:the )?receipt of your application|application acknowledgement|application submission confirmation|application submitted successfully)\b/i,
     ],
   },
   {
@@ -130,7 +130,7 @@ const bodyDenials: Partial<Record<EmailCategory, RegExp>> = {
 };
 function matchedExcerpt(rule: Rule, text: string) {
   for (const pattern of rule.patterns) {
-    const match = new RegExp(pattern.source, 'gi');
+    const match = new RegExp(pattern.source, pattern.flags + 'g');
     for (const found of text.matchAll(match)) {
       if (bodyDenials[rule.category]?.test(found[0])) continue;
       const prefix = text.slice(Math.max(0, found.index! - 60), found.index);
@@ -148,9 +148,21 @@ function matchedExcerpt(rule: Rule, text: string) {
         continue;
       if (rule.category === 'rejection' && /^(?:\s*\?|\s*yet\b)/i.test(suffix))
         continue;
+      if (rule.category === 'offer') {
+        const futureOffer =
+          /\b(?:if (?:you are |you’re |you're )?successful|if selected|may receive|will receive|will make|will send|before (?:making|receiving))\b[^.!?;\n]{0,80}$/i.test(
+            prefix,
+          ) || /\b(?:will|may|might|could)\s*$/i.test(prefix);
+        const genericProcessMention =
+          !/^offer you\b/i.test(found[0]) &&
+          /\b(?:next steps|(?:recruitment|hiring|selection|application) process|process (?:includes|involves|consists of)|followed by)\b[^.!?;\n]{0,80}$/i.test(
+            prefix,
+          );
+        if (futureOffer || genericProcessMention) continue;
+      }
       if (
         rule.category === 'offer' &&
-        /^\s*(?:(?:of )?(?:a |an |the )?(?:special )?(?:discount|sale|coupon|voucher|promotion|subscription|trial|deal)|is not|was not|has been withdrawn)/i.test(
+        /^\s*(?:(?:of )?(?:a |an |the )?(?:special )?(?:discount|sale|coupon|voucher|promotion|subscription|trial|deal)|is not|was not|has been withdrawn|(?:process|stage|policy|guidelines)\b|if (?:successful|selected))/i.test(
           suffix,
         )
       )

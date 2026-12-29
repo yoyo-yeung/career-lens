@@ -220,6 +220,19 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
           // Keep the original review ID and decision, and never change a confirmed date.
           const enriched = emailUpdateSchema.parse({
             ...known,
+            // Re-importing the identical body is an explicit chance to refresh
+            // a pending suggestion after classifier or matching improvements.
+            ...(known.state === 'pending' &&
+            known.fingerprint === update.fingerprint
+              ? {
+                  category: update.category,
+                  suggestedStatus: update.suggestedStatus,
+                  classificationEvidence: update.classificationEvidence,
+                  candidates: update.candidates,
+                  recommendedApplicationId: update.recommendedApplicationId,
+                  ambiguous: update.ambiguous,
+                }
+              : {}),
             providerKey: known.providerKey ?? update.providerKey,
             threadKey: known.threadKey ?? update.threadKey,
             receivedAt:

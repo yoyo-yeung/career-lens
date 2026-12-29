@@ -442,7 +442,7 @@ export default function EmailUpdates() {
     setFilter(result.update.state === 'pending' ? 'pending' : 'all');
     setMessage(
       result.duplicate
-        ? 'This email was already imported. Its existing review decision was retained.'
+        ? 'This email was already imported. Pending suggestions were refreshed when possible; completed decisions were retained.'
         : 'Email classified and matched. Review the suggestion before applying an update.',
     );
     return result;
@@ -718,7 +718,14 @@ export default function EmailUpdates() {
         </section>
         {current ? (
           <Review
-            key={current.id + current.state}
+            key={
+              current.id +
+              current.state +
+              current.category +
+              (current.suggestedStatus ?? '') +
+              (current.recommendedApplicationId ?? '') +
+              current.ambiguous
+            }
             update={current}
             records={records}
             activities={activities}

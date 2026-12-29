@@ -12,7 +12,7 @@ CareerLens processes user-supplied recruitment messages entirely inside the brow
 6. Select **Confirm update** to record the confirmed email activity and optional status change. Select **Dismiss message** to close an irrelevant suggestion without changing any application.
 7. For an unmatched acknowledgement, select **Create application from acknowledgement**, enter the company/title and any known reference or application date, then confirm creation.
 
-The pending, confirmed and dismissed review queue survives refresh. An imported subject and any short matching excerpt are shown only during the current view session; reimporting an email can bring back those details without creating a duplicate. The review can be performed using the stored classification and candidate evidence after a refresh.
+The pending, confirmed and dismissed review queue survives refresh. An imported subject and any short matching excerpt are shown only during the current view session; reimporting an email can bring back those details without creating a duplicate. Reimporting identical content also refreshes pending classification and matching suggestions after rule improvements, while preserving completed review decisions. The review can be performed using the stored classification and candidate evidence after a refresh.
 
 ## Fictional demonstrations
 

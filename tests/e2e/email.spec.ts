@@ -132,12 +132,12 @@ test('imports .eml and pasted messages locally with duplicate detection and safe
   await nav.getByRole('button', { name: 'Email updates' }).click();
   const eml = [
     'From: jobs@example.test',
-    'Subject: Application received for Analyst',
+    'Subject: We have your application! Example Meadow Co',
     'Message-ID: <fixture-100@example.test>',
     'Date: Mon, 05 Jan 2026 12:00:00 +0000',
     'Content-Type: text/html; charset=utf-8',
     '',
-    '<p>Thank you for applying for the Analyst position. Job reference: EM-100.</p><img src="https://tracker.example.test/pixel"><script>window.emlInjected = true</script>',
+    '<p>Thank you for your interest in the Analyst position. Over the coming days we will review your application. Job reference: EM-100. Thank you again for your application.</p><img src="https://tracker.example.test/pixel"><script>window.emlInjected = true</script>',
   ].join('\r\n');
   const upload = {
     name: 'ack.eml',

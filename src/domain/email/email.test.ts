@@ -209,6 +209,52 @@ describe('labelled recruitment email evaluation', () => {
     ).toBe('general-recruitment');
   });
 
+  it('recognises receipt confirmations with future review language and avoids speculative offers', () => {
+    const result = classifier.classify(
+      emailMessageSchema.parse({
+        subject: 'We have your application! Fictional Employer',
+        content:
+          'Thank you for your interest in our Software Engineer position! Over the coming days our team will carefully review your application. We may contact you with next steps. Thank you again for your application and patience.',
+      }),
+    );
+    expect(result).toMatchObject({
+      category: 'acknowledgement',
+      suggestedStatus: 'Acknowledged',
+    });
+    expect(
+      classifier.classify(
+        emailMessageSchema.parse({
+          subject: 'Application confirmation',
+          content:
+            'Thank you for applying. If successful, you will receive a formal job offer after the interview.',
+        }),
+      ).category,
+    ).toBe('acknowledgement');
+    expect(
+      classifier.classify(
+        emailMessageSchema.parse({
+          subject: 'Employment decision',
+          content:
+            'After your interview, we are delighted to offer you the Software Engineer position.',
+        }),
+      ).category,
+    ).toBe('offer');
+  });
+
+  it('recognises an offered interview as an invitation without suggesting employment offer', () => {
+    const result = classifier.classify(
+      emailMessageSchema.parse({
+        subject: 'Application update',
+        content:
+          'We are pleased to offer you an interview for the Software Engineer position.',
+      }),
+    );
+    expect(result).toMatchObject({
+      category: 'interview-invitation',
+      suggestedStatus: 'Interview',
+    });
+  });
+
   it('returns ranked supporting/conflicting evidence and no confidence probability', () => {
     const result = matcher.match(
       fixture('ack-1').message,
@@ -417,6 +463,47 @@ describe('transactional email review', () => {
       (await service.importMessage(fixture('thread-1').message)).update
         .recommendedApplicationId,
     ).toBe(backend);
+  });
+
+  it('refreshes an incorrect pending offer suggestion on reimport without changing application status', async () => {
+    const input = {
+      subject: 'We have your application!',
+      content:
+        'Thank you again for your application. Our talent team will review your application for Backend Engineer. Job reference: AB-101.',
+      sender: 'jobs@asterbridge.example',
+      receivedAt: '2026-01-05T12:00:00.000Z',
+    };
+    const initial = await service.importMessage(input);
+    await db.emailUpdates.put({
+      ...initial.update,
+      category: 'offer',
+      suggestedStatus: 'Offer',
+      classificationEvidence: ['Old classification'],
+    });
+    const refreshed = await service.importMessage(input);
+    expect(refreshed.duplicate).toBe(true);
+    expect(refreshed.update).toMatchObject({
+      id: initial.update.id,
+      state: 'pending',
+      category: 'acknowledgement',
+      suggestedStatus: 'Acknowledged',
+    });
+    expect(
+      (await service.list()).filter(
+        (update) => update.id === initial.update.id,
+      ),
+    ).toHaveLength(1);
+    expect(
+      (await repository.list()).find((record) => record.id === backend)?.status,
+    ).toBe('Applied');
+    await service.confirm(initial.update.id, {
+      action: 'existing',
+      applicationId: backend,
+      status: 'Acknowledged',
+    });
+    const duplicate = await service.importMessage(input);
+    expect(duplicate.update.state).toBe('confirmed');
+    expect(duplicate.update.appliedStatus).toBe('Acknowledged');
   });
 
   it('requires clarification, permits edited decisions and dismisses without changing applications', async () => {
