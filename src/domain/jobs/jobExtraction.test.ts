@@ -225,6 +225,26 @@ describe('local job extraction', () => {
     expect(result.warnings.join(' ')).toContain('Invalid structured');
   });
 
+  it('rejects extension payloads with empty or unknown-only fields', () => {
+    for (const fields of [
+      {},
+      { unknown: true },
+      { requiredSkills: [], desirableSkills: [] },
+    ]) {
+      expect(() =>
+        parseCapture(
+          'extension',
+          JSON.stringify({
+            type: 'careerlens-job-capture',
+            version: 1,
+            url: 'https://example.test/job',
+            fields,
+          }),
+        ),
+      ).toThrow('no job advertisement or fields');
+    }
+  });
+
   it('imports a validated extension payload and ignores unknown fields', async () => {
     const capture = parseCapture(
       'extension',

@@ -1,9 +1,4 @@
 import { create } from 'zustand';
-import {
-  OpenRouterClient,
-  OpenRouterJobExtractor,
-  OpenRouterSummariser,
-} from '../domain/jobs/openRouter';
 import { JobExtractionService } from '../domain/jobs/jobExtractionService';
 import { JobSummarisationService } from '../domain/jobs/jobSummarisationService';
 
@@ -15,14 +10,26 @@ export const useAiSession = create<{
   setApiKey: (value) => set({ apiKey: value.trim() }),
 }));
 
-export function jobServices(enabled: boolean, apiKey: string, model: string) {
-  const client = enabled && apiKey ? new OpenRouterClient(apiKey) : undefined;
+export async function jobServices(
+  enabled: boolean,
+  apiKey: string,
+  model: string,
+) {
+  if (enabled && apiKey) {
+    const { OpenRouterClient, OpenRouterJobExtractor, OpenRouterSummariser } =
+      await import('../domain/jobs/openRouter');
+    const client = new OpenRouterClient(apiKey);
+    return {
+      extraction: new JobExtractionService(
+        new OpenRouterJobExtractor(client, model),
+      ),
+      summarisation: new JobSummarisationService(
+        new OpenRouterSummariser(client, model),
+      ),
+    };
+  }
   return {
-    extraction: new JobExtractionService(
-      client ? new OpenRouterJobExtractor(client, model) : undefined,
-    ),
-    summarisation: new JobSummarisationService(
-      client ? new OpenRouterSummariser(client, model) : undefined,
-    ),
+    extraction: new JobExtractionService(),
+    summarisation: new JobSummarisationService(),
   };
 }

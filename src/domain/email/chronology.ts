@@ -21,7 +21,10 @@ export function statusChangeBlock(
     return 'This message predates the recorded application date. Record it in history without changing status.';
   }
   const statusEvents = activities.filter(
-    (event) => event.newStatus && event.newStatus !== event.previousStatus,
+    (event) =>
+      event.newStatus &&
+      (event.newStatus !== event.previousStatus ||
+        (event.source === 'email' && event.emailReceivedAt)),
   );
   const baseline = statusEvents.length
     ? Math.max(
@@ -37,5 +40,7 @@ export function statusChangeBlock(
     : Date.parse(record.updatedAt);
   if (received < baseline)
     return 'This email is older than the latest recorded application status. Record it in history without changing status.';
+  if (received === baseline)
+    return 'This email has the same timestamp as the latest recorded application status. Record it in history without changing status.';
   return undefined;
 }

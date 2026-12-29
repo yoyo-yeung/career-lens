@@ -1,6 +1,7 @@
 import {
   jobApplicationSchema,
   duplicateVacancyEvidence,
+  vacancyKeys,
   type JobApplication,
 } from './application';
 import { importActivity, type CsvRow } from './portability';
@@ -31,6 +32,14 @@ function candidatesFor(
       : [];
   });
 }
+function indexKeys(record: JobApplication) {
+  return [
+    'id:' + record.id,
+    ...Object.entries(vacancyKeys(record)).flatMap(([kind, value]) =>
+      value ? [kind + ':' + value] : [],
+    ),
+  ];
+}
 export function buildCsvPlan(
   rows: CsvRow[],
   existing: JobApplication[],
@@ -39,6 +48,17 @@ export function buildCsvPlan(
   timestamp = new Date().toISOString(),
 ) {
   const current = new Map(existing.map((record) => [record.id, record]));
+  const index = new Map<string, Set<string>>();
+  const order = new Map<string, number>();
+  function addToIndex(record: JobApplication) {
+    if (!order.has(record.id)) order.set(record.id, order.size);
+    for (const key of indexKeys(record)) {
+      const ids = index.get(key) ?? new Set<string>();
+      ids.add(record.id);
+      index.set(key, ids);
+    }
+  }
+  for (const record of current.values()) addToIndex(record);
   const changes: Change[] = [];
   const reviewed: ReviewedRow[] = [];
   for (const row of rows) {
@@ -51,7 +71,15 @@ export function buildCsvPlan(
       });
       continue;
     }
-    const candidates = candidatesFor(row.record, [...current.values()]);
+    const ids = new Set(
+      indexKeys(row.record).flatMap((key) => [...(index.get(key) ?? [])]),
+    );
+    const candidates = candidatesFor(
+      row.record,
+      [...ids]
+        .sort((a, b) => order.get(a)! - order.get(b)!)
+        .map((id) => current.get(id)!),
+    );
     const decision =
       decisions[row.number] ??
       (!candidates.length
@@ -95,6 +123,15 @@ export function buildCsvPlan(
       'fictional',
     ] as const)
       delete provided[field];
+    if (before?.originalDescription !== undefined) {
+      delete provided.originalDescription;
+      delete provided.captureMethod;
+      delete provided.extractionEvidence;
+    } else {
+      if (before?.captureMethod !== undefined) delete provided.captureMethod;
+      if (before?.extractionEvidence !== undefined)
+        delete provided.extractionEvidence;
+    }
     const result = jobApplicationSchema.safeParse(
       before
         ? { ...before, ...provided, updatedAt: timestamp }
@@ -120,7 +157,10 @@ export function buildCsvPlan(
     }
     entry.outcome = before ? 'update' : 'add';
     entry.after = after;
+    if (before)
+      for (const key of indexKeys(before)) index.get(key)?.delete(before.id);
     current.set(after.id, after);
+    addToIndex(after);
     changes.push({
       ...(before ? { before } : {}),
       after,

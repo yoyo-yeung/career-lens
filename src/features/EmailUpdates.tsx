@@ -20,8 +20,13 @@ import {
   duplicateEmailFixture,
   emailFixtures,
 } from '../domain/email/fixtures';
-import type { EmailReview } from '../domain/email/reviewService';
-import { emailService, repository, storageMessage } from './applicationContext';
+import {
+  EmailReviewService,
+  type EmailReview,
+} from '../domain/email/reviewService';
+import { repository, storageMessage } from './applicationContext';
+
+const emailService = new EmailReviewService(repository);
 
 function localDateTime(value?: string) {
   if (!value) return '';

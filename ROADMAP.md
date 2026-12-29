@@ -48,7 +48,9 @@
 
 ## Milestone 5 — Portfolio release
 
-- [ ] Verify complete workflows, mobile layout and accessibility.
-- [ ] Test backup recovery and GitHub Pages subpath deployment.
+- [x] Verify core workflows, keyboard shortcuts and desktop/mobile Chromium layouts.
+- [ ] Perform broader browser and assistive-technology accessibility testing.
+- [x] Test backup recovery and production assets under a GitHub Pages-style repository subpath.
 - [x] Add a credential-free demo experience using clearly labeled example data.
-- [ ] Complete user documentation and portfolio presentation.
+- [x] Document the implementation audit, security fixes, performance measurements and validation in [Implementation review](docs/implementation-review.md).
+- [ ] Complete portfolio presentation.

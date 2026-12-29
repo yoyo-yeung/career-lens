@@ -6,6 +6,7 @@ import {
   IndexedDBApplicationRepository,
 } from '../../persistence/applicationRepository';
 import { backupSchema } from '../portability';
+import { applicationOutcomes } from '../analytics';
 import { ApplicationService } from '../applicationService';
 import { EmailClassifier } from './classifier';
 import { ApplicationMatchingService } from './matching';
@@ -579,6 +580,62 @@ describe('transactional email review', () => {
     ).rejects.toThrow('received date');
   });
 
+  it('protects a newer explicitly confirmed unchanged status against older and simultaneous emails', async () => {
+    const newer = await service.importMessage({
+      ...fixture('review-1').message,
+      receivedAt: '2026-01-12T12:00:00.000Z',
+    });
+    await service.confirm(newer.update.id, {
+      action: 'existing',
+      applicationId: frontend,
+      status: 'Applied',
+    });
+    const older = await service.importMessage(fixture('older-1').message);
+    await expect(
+      service.confirm(older.update.id, {
+        action: 'existing',
+        applicationId: frontend,
+        status: 'Acknowledged',
+      }),
+    ).rejects.toThrow('older than');
+    const simultaneous = await service.importMessage({
+      ...fixture('reject-1').message,
+      receivedAt: '2026-01-12T12:00:00.000Z',
+    });
+    await expect(
+      service.confirm(simultaneous.update.id, {
+        action: 'existing',
+        applicationId: frontend,
+        status: 'Rejected',
+      }),
+    ).rejects.toThrow('same timestamp');
+    expect(
+      (await repository.list()).find((record) => record.id === frontend)
+        ?.status,
+    ).toBe('Applied');
+  });
+
+  it('excludes misclassified email milestones when the reviewer explicitly retains the current status', async () => {
+    const message = await service.importMessage(fixture('offer-1').message);
+    const confirmed = await service.confirm(message.update.id, {
+      action: 'existing',
+      applicationId: designer,
+      status: 'Applied',
+    });
+    expect(confirmed.appliedStatus).toBe('Applied');
+    const snapshot = await repository.snapshot();
+    const outcome = applicationOutcomes(
+      snapshot.applications,
+      snapshot.activities,
+      snapshot.emailUpdates,
+    ).find((item) => item.record.id === designer);
+    expect(outcome).toMatchObject({
+      submitted: true,
+      offer: false,
+      response: false,
+    });
+  });
+
   it('protects a manually changed status against an older email', async () => {
     const record = (await repository.list()).find(
       (record) => record.id === designer,
@@ -693,6 +750,10 @@ describe('transactional email review', () => {
       status: 'Acknowledged',
     });
     await service.importMessage(fixture('assessment-1').message);
+    const dashboard = await repository.dashboardSnapshot();
+    expect(dashboard.emailUpdates).toHaveLength(1);
+    expect(dashboard.emailUpdates[0]?.state).toBe('pending');
+    expect(dashboard.applications).toHaveLength(demoEmailApplications.length);
     const snapshot = await repository.snapshot();
     const backup = backupSchema.parse({ version: 2, ...snapshot });
     const other = new CareerLensDatabase('email-other-' + crypto.randomUUID());

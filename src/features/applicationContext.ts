@@ -1,5 +1,4 @@
 import { ApplicationService } from '../domain/applicationService';
-import { EmailReviewService } from '../domain/email/reviewService';
 import { preferencesSchema } from '../domain/preferences';
 import { IndexedDBApplicationRepository } from '../persistence/applicationRepository';
 
@@ -21,7 +20,6 @@ export const repository = new IndexedDBApplicationRepository(
   defaultPreferences,
 );
 export const service = new ApplicationService(repository);
-export const emailService = new EmailReviewService(repository);
 
 export function storageMessage(error: unknown) {
   if (

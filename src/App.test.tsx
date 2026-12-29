@@ -39,7 +39,7 @@ describe('CareerLens shell', () => {
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'Settings' }));
     expect(
-      screen.getByRole('heading', { name: 'Data management' }),
+      await screen.findByRole('heading', { name: 'Data management' }),
     ).toBeInTheDocument();
     for (const name of ['Export CSV', 'Download JSON backup']) {
       expect(screen.getByRole('button', { name })).toBeEnabled();

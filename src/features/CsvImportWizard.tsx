@@ -259,7 +259,8 @@ export default function CsvImportWizard({
           <p>
             Company and role alone are only a possible match. Update existing
             records only after reviewing the matching vacancy. Blank or unmapped
-            fields keep existing values.
+            fields keep existing values. Previously saved original descriptions
+            and capture evidence are preserved.
           </p>
           <div className="review-list">
             {plan.rows.map((row) => (

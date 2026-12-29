@@ -51,8 +51,8 @@ export default function JobCapture({
     setError('');
     try {
       const capture = parseCapture(method, raw, url);
-      const services = jobServices(
-        preferences.aiEnabled,
+      const services = await jobServices(
+        preferences.aiEnabled && (useAI || summaryMode === 'ai'),
         apiKey,
         preferences.openRouterModel,
       );
@@ -412,8 +412,8 @@ export function SummaryControls({
     setBusy(true);
     setMessage('');
     try {
-      const services = jobServices(
-        preferences.aiEnabled,
+      const services = await jobServices(
+        preferences.aiEnabled && mode === 'ai',
         apiKey,
         preferences.openRouterModel,
       );

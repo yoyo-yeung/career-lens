@@ -1,12 +1,15 @@
-import EmailUpdates from './features/EmailUpdates';
-import AiSettings from './features/AiSettings';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 import { repository, storageMessage } from './features/applicationContext';
 import { useWorkspacePreferences } from './features/useWorkspacePreferences';
 import { backupReminderDue } from './domain/preferences';
-import Applications from './features/Applications';
 import Dashboard from './features/Dashboard';
-import DataManagement from './features/DataManagement';
 import {
   BarChart3,
   BriefcaseBusiness,
@@ -21,6 +24,10 @@ import {
 } from 'lucide-react';
 import { useNavigation } from './state/navigation';
 
+const Applications = lazy(() => import('./features/Applications'));
+const EmailUpdates = lazy(() => import('./features/EmailUpdates'));
+const DataManagement = lazy(() => import('./features/DataManagement'));
+const AiSettings = lazy(() => import('./features/AiSettings'));
 const Analytics = lazy(() => import('./features/Analytics'));
 
 const sections = [
@@ -30,6 +37,33 @@ const sections = [
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'settings', label: 'Settings', icon: Settings },
 ] as const;
+
+class SectionBoundary extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (this.state.failed)
+      return (
+        <section className="panel" role="alert">
+          <h2>Unable to open this section</h2>
+          <p>Reload CareerLens to try again.</p>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => window.location.reload()}
+          >
+            Reload CareerLens
+          </button>
+        </section>
+      );
+    return this.props.children;
+  }
+}
 
 function SettingsPage() {
   return (
@@ -186,26 +220,28 @@ export default function App() {
             </button>
           </div>
         )}
-        {section === 'dashboard' ? (
-          <Dashboard now={now} />
-        ) : section === 'applications' ? (
-          <Applications />
-        ) : section === 'email' ? (
-          <EmailUpdates />
-        ) : section === 'settings' ? (
-          <SettingsPage />
-        ) : (
+        <SectionBoundary key={section}>
           <Suspense
             fallback={
               <div className="page-heading">
-                <h1>Analytics</h1>
-                <p>Loading analytics…</p>
+                <h1>{sections.find((item) => item.id === section)?.label}</h1>
+                <p role="status">Loading workspace…</p>
               </div>
             }
           >
-            <Analytics />
+            {section === 'dashboard' ? (
+              <Dashboard now={now} />
+            ) : section === 'applications' ? (
+              <Applications />
+            ) : section === 'email' ? (
+              <EmailUpdates />
+            ) : section === 'settings' ? (
+              <SettingsPage />
+            ) : (
+              <Analytics />
+            )}
           </Suspense>
-        )}
+        </SectionBoundary>
       </main>
     </div>
   );

@@ -25,7 +25,15 @@ export const extractedFieldsSchema = applicationFieldsSchema
     visaSponsorship: true,
     deadline: true,
   })
-  .partial();
+  .partial()
+  .extend({
+    requiredSkills: applicationFieldsSchema.shape.requiredSkills
+      .unwrap()
+      .optional(),
+    desirableSkills: applicationFieldsSchema.shape.desirableSkills
+      .unwrap()
+      .optional(),
+  });
 export type ExtractedFields = z.infer<typeof extractedFieldsSchema>;
 export type Capture = {
   method: 'manual' | 'paste' | 'json-ld' | 'extension';
@@ -276,7 +284,11 @@ export function parseCapture(
   if (
     !description?.trim() &&
     !posting &&
-    !Object.keys(payload.fields ?? {}).length
+    !Object.values(payload.fields ?? {}).some((value) =>
+      Array.isArray(value)
+        ? value.length > 0
+        : value !== undefined && value !== '',
+    )
   )
     throw new Error('Capture payload contains no job advertisement or fields.');
   const explicit = {

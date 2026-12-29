@@ -3,11 +3,9 @@ import {
   emailUpdateSchema,
   categoryLabels,
   type EmailUpdate,
-} from '../domain/email/models';
-import {
   emailReviewSchema,
   type EmailReview,
-} from '../domain/email/reviewService';
+} from '../domain/email/models';
 import { statusChangeBlock } from '../domain/email/chronology';
 import {
   applicationActivitySchema,
@@ -19,7 +17,7 @@ import {
   backupSchema,
   type Backup,
   type CurrentBackup,
-} from '../domain/portability';
+} from '../domain/backup';
 import {
   emailMatchSchema,
   preferencesSchema,
@@ -70,6 +68,19 @@ export class CareerLensDatabase extends Dexie {
       emailUpdates:
         'id, &providerKey, fingerprint, threadKey, state, applicationId',
     });
+    // Scrub explicitly identifiable credentials from previously saved vacancy URLs.
+    this.version(4)
+      .stores({})
+      .upgrade(async (transaction) => {
+        await transaction
+          .table<JobApplication>('applications')
+          .toCollection()
+          .modify((record) => {
+            const validated = jobApplicationSchema.parse(record);
+            if (record.jobUrl !== validated.jobUrl)
+              record.jobUrl = validated.jobUrl;
+          });
+      });
   }
 }
 const same = (first: unknown, second: unknown) =>
@@ -341,7 +352,8 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
             updatedAt: now,
           };
         }
-        const changedStatus = !before || before.status !== after.status;
+        const reviewedStatus =
+          review.action === 'create' ? after.status : review.status;
         const activity = applicationActivitySchema.parse({
           id: current.mailboxProvider
             ? crypto.randomUUID()
@@ -356,7 +368,7 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
               : ' confirmed; application created from email'),
           timestamp: now,
           emailReceivedAt: receivedAt,
-          ...(changedStatus
+          ...(reviewedStatus
             ? { previousStatus: before?.status, newStatus: after.status }
             : {}),
         });
@@ -376,11 +388,27 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
           applicationId: after.id,
           activityId: activity.id,
           reviewedAt: now,
-          appliedStatus: changedStatus ? after.status : undefined,
+          appliedStatus: reviewedStatus,
         });
         await this.db.emailUpdates.put(update);
         return update;
       },
+    );
+  }
+
+  async dashboardSnapshot() {
+    return this.db.transaction(
+      'r',
+      this.db.applications,
+      this.db.emailUpdates,
+      async () => ({
+        applications: await this.list(),
+        emailUpdates: (
+          await this.db.emailUpdates.where('state').equals('pending').toArray()
+        )
+          .map((update) => emailUpdateSchema.parse(update))
+          .sort((a, b) => b.importedAt.localeCompare(a.importedAt)),
+      }),
     );
   }
 

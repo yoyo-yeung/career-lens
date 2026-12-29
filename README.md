@@ -12,7 +12,7 @@ Capture advertisements manually, from pasted text or HTML, JobPosting JSON-LD, o
 
 ## Getting started
 
-Prerequisites are Node.js 20.19 or newer and npm.
+Prerequisites are Node.js 20.19+, 22.13+, or 24+ (supported release lines) and npm.
 
 ```sh
 npm install
@@ -36,7 +36,7 @@ Open the URL printed by Vite. The application requires no credentials.
 | `npm run test:watch`      | Watch unit tests                                                |
 | `npm run build:extension` | Build the unpacked Chrome/Edge extension into `extension/dist/` |
 | `npm run test:extension`  | Build and test the extension with local browser fixtures        |
-| `npm run test:e2e`        | Run Playwright desktop and mobile tests                         |
+| `npm run test:e2e`        | Test the production build at `/career-lens/` on desktop/mobile  |
 
 Install browsers before the first end-to-end run:
 
@@ -53,6 +53,6 @@ CareerLens builds to static assets and uses relative Vite asset paths to support
 
 The app uses React, TypeScript, Vite and Tailwind. The stack includes Dexie for IndexedDB persistence, Zustand for UI state, Zod for external input validation, Papa Parse for CSV, Fuse.js for matching, Recharts for visualisation and Lucide icons.
 
-See [Architecture](docs/architecture.md), [Roadmap](ROADMAP.md) and [repository instructions](AGENTS.md).
+See [Architecture](docs/architecture.md), [Roadmap](ROADMAP.md), [Implementation review](docs/implementation-review.md) and [repository instructions](AGENTS.md).
 
 The core application keeps application records in local browser storage and supports CSV import/export and JSON backups. AI processing is optional, and email review is entirely local.

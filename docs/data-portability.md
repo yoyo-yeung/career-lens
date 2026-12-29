@@ -4,7 +4,7 @@ CareerLens stores application records in IndexedDB on the current browser and or
 
 ## CSV export
 
-Settings → Data management exports every application, including soft-deleted records, or downloads a blank template. The Applications toolbar exports the current filtered result or all explicitly selected active records, including selections hidden by a filter. Activity history has its own CSV download.
+Settings → Data management exports every application, including soft-deleted records, or downloads a blank template. The Applications toolbar exports the current filtered result across all table pages or all explicitly selected active records, including selections hidden by a filter. The table select-all checkbox applies to the current page, and selections carry across pages. Activity history has its own CSV download.
 
 CareerLens CSV format version 2 uses UTF-8 with a byte-order mark, comma delimiters, a header row, CRLF record separators and standard CSV quoting. A multiline cell retains its embedded line breaks. Quotes within quoted cells are doubled. Unicode characters require no transliteration. The stable column order is:
 
@@ -42,7 +42,7 @@ Activity history CSV columns are `id,applicationId,type,previousStatus,newStatus
 
 The importer validates salary ranges, allowed statuses, date values, URLs and other fields. Case-insensitive common enum aliases, comma-grouped salaries, comma-separated lists and unambiguous numeric dates are accepted. Ambiguous day/month dates must be converted to YYYY-MM-DD. Native list values are JSON arrays, preserving commas inside individual skills or tags.
 
-Updates affect only explicitly supplied nonblank mutable fields. Unmapped and blank fields retain their previous values. An explicit JSON array `[]` clears a list. An update retains the existing ID, creation time, deletion state and fictional marker. A new application uses supplied validated IDs and timestamps or generates them if absent. Import writes and their activity events are atomic; a failure leaves current data intact. If records change after review, refresh duplicate review before confirming again.
+Updates affect only explicitly supplied nonblank mutable fields. Unmapped and blank fields retain their previous values. An explicit JSON array `[]` clears a list. An update retains the existing ID, creation time, deletion state, fictional marker, original description and existing capture provenance. A new application uses supplied validated IDs and timestamps or generates them if absent. Import writes and their activity events are atomic; a failure leaves current data intact. If records change after review, refresh duplicate review before confirming again.
 
 Version 2 CSV also appends optional interview date, assessment deadline and personal expected salary currency and period fields. Earlier headers and rows remain valid.
 
@@ -57,7 +57,7 @@ JSON is the full-fidelity migration format. Version 2 includes the following top
 - `emailMatches`: permitted match metadata (ID, application ID, match time, decision and optional confidence). Confirmed email matching links are stored without mailbox contents.
 - `emailUpdates`: optional email review records with hashed message/provider/thread identifiers, classification and candidate evidence, timestamps, review decisions and application/activity links. No subject, sender address, full message body or attachments are included.
 
-Version 1 backups (applications and activities only) remain supported. Future unsupported versions, duplicate IDs, invalid fields and orphaned activity or match references are rejected before mutation. Schema allowlists exclude unrecognized properties, including credentials, OAuth tokens, passwords, raw mailbox contents and authentication state. Free-text fields are intentionally preserved, so avoid entering secrets in descriptions or notes.
+Version 1 backups (applications and activities only) remain supported. Future unsupported versions, duplicate IDs, invalid fields and orphaned activity or match references are rejected before mutation. Schema allowlists exclude unrecognized properties, including credentials, OAuth tokens, passwords, raw mailbox contents and authentication state. Structured vacancy URLs have embedded user information and recognizable authentication parameters removed. Free-text fields are intentionally preserved, so avoid entering secrets in descriptions or notes.
 
 Select **Restore JSON backup** and review the validated counts:
 

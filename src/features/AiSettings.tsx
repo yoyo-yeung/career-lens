@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { OpenRouterClient, type FreeModel } from '../domain/jobs/openRouter';
+import type { FreeModel } from '../domain/jobs/openRouter';
 import { summaryModeSchema } from '../domain/jobs/captureSchema';
 import type { Preferences } from '../domain/preferences';
 import { repository, storageMessage } from './applicationContext';
@@ -53,6 +53,7 @@ export default function AiSettings() {
     setError('');
     setMessage('');
     try {
+      const { OpenRouterClient } = await import('../domain/jobs/openRouter');
       const available = await new OpenRouterClient(apiKey).listFreeModels(
         request.signal,
       );

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { statusSchema } from '../application';
+import { applicationFieldsSchema, statusSchema } from '../application';
 
 export const emailCategories = [
   'acknowledgement',
@@ -219,3 +219,22 @@ export async function messageKeys(message: EmailMessage) {
     threadKey,
   };
 }
+
+const date = z.string().datetime().nullable().optional();
+export const emailReviewSchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('existing'),
+    applicationId: z.string().min(1),
+    status: statusSchema.optional(),
+    receivedAt: date,
+  }),
+  z.object({
+    action: z.literal('create'),
+    company: applicationFieldsSchema.shape.company,
+    jobTitle: applicationFieldsSchema.shape.jobTitle,
+    jobReference: applicationFieldsSchema.shape.jobReference,
+    dateApplied: applicationFieldsSchema.shape.dateApplied,
+    receivedAt: date,
+  }),
+]);
+export type EmailReview = z.infer<typeof emailReviewSchema>;

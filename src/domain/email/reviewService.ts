@@ -1,13 +1,10 @@
-import { z } from 'zod';
-import {
-  applicationFieldsSchema,
-  statusSchema,
-  type JobApplication,
-} from '../application';
+import type { JobApplication } from '../application';
 import { EmailClassifier } from './classifier';
 import { ApplicationMatchingService } from './matching';
 import {
   emailMessageSchema,
+  emailReviewSchema,
+  type EmailReview,
   emailUpdateSchema,
   messageKeys,
   senderDomain,
@@ -15,24 +12,8 @@ import {
   type EmailUpdate,
 } from './models';
 
-const date = z.string().datetime().nullable().optional();
-export const emailReviewSchema = z.discriminatedUnion('action', [
-  z.object({
-    action: z.literal('existing'),
-    applicationId: z.string().min(1),
-    status: statusSchema.optional(),
-    receivedAt: date,
-  }),
-  z.object({
-    action: z.literal('create'),
-    company: applicationFieldsSchema.shape.company,
-    jobTitle: applicationFieldsSchema.shape.jobTitle,
-    jobReference: applicationFieldsSchema.shape.jobReference,
-    dateApplied: applicationFieldsSchema.shape.dateApplied,
-    receivedAt: date,
-  }),
-]);
-export type EmailReview = z.infer<typeof emailReviewSchema>;
+export { emailReviewSchema, type EmailReview } from './models';
+
 export interface EmailReviewRepository {
   list(): Promise<JobApplication[]>;
   emailUpdates(): Promise<EmailUpdate[]>;

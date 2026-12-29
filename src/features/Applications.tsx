@@ -913,6 +913,7 @@ export default function Applications() {
   const searchRef = useRef<HTMLInputElement>(null);
   const [view, setView] = useState<'table' | 'board'>('table');
   const [selected, setSelected] = useState<string[]>([]);
+  const [requestedPage, setRequestedPage] = useState(1);
   const [bulkStatus, setBulkStatus] = useState<Status>('Applied');
   const [drawer, setDrawer] = useState<{ id?: string; editing: boolean }>();
   const [undo, setUndo] = useState<UndoReceipt>();
@@ -988,14 +989,34 @@ export default function Applications() {
       ),
     [scoped, queue, query, status, sort, descending, due, today],
   );
+  const pageSize = 100;
+  const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
+  const page = Math.min(requestedPage, pageCount);
+  const pageRecords = visible.slice((page - 1) * pageSize, page * pageSize);
+  useEffect(
+    () => setRequestedPage(1),
+    [query, status, sort, descending, due, queue, includeFictional],
+  );
   const current = records.find(
     (record) => record.id === drawer?.id && !record.deletedAt,
   );
   const count = scoped.filter((record) => !record.deletedAt).length;
   const dueCount = scoped.filter((record) => followUpDue(record, today)).length;
-  const checked = visible.filter((record) => selected.includes(record.id));
+  const selectedIds = useMemo(() => new Set(selected), [selected]);
+  const checked = visible.filter((record) => selectedIds.has(record.id));
+  const allPageSelected = pageRecords.every((record) =>
+    selectedIds.has(record.id),
+  );
+  function togglePage() {
+    const pageIds = new Set(pageRecords.map((record) => record.id));
+    setSelected((previous) =>
+      allPageSelected
+        ? previous.filter((id) => !pageIds.has(id))
+        : [...new Set([...previous, ...pageIds])],
+    );
+  }
   const selectedRecords = records.filter(
-    (record) => !record.deletedAt && selected.includes(record.id),
+    (record) => !record.deletedAt && selectedIds.has(record.id),
   );
   async function run(
     action: () => Promise<UndoReceipt | void>,
@@ -1301,10 +1322,17 @@ export default function Applications() {
                 className="secondary-button"
                 disabled={busy}
                 onClick={() =>
-                  void run(
-                    () => service.setStatus(checked, bulkStatus),
-                    'Selected applications updated',
-                  ).then(() => setSelected([]))
+                  void run(async () => {
+                    const receipt = await service.setStatus(
+                      checked,
+                      bulkStatus,
+                    );
+                    const ids = new Set(checked.map((record) => record.id));
+                    setSelected((previous) =>
+                      previous.filter((id) => !ids.has(id)),
+                    );
+                    return receipt;
+                  }, 'Selected applications updated')
                 }
               >
                 Apply status
@@ -1341,129 +1369,156 @@ export default function Applications() {
             )}
           </div>
         ) : view === 'table' ? (
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>
-                    <input
-                      type="checkbox"
-                      aria-label="Select all visible applications"
-                      checked={checked.length === visible.length}
-                      onChange={() =>
-                        setSelected(
-                          checked.length === visible.length
-                            ? []
-                            : visible.map((record) => record.id),
-                        )
-                      }
-                    />
-                  </th>
-                  {(
-                    [
-                      ['jobTitle', 'Role'],
-                      ['company', 'Company'],
-                      ['status', 'Status'],
-                      ['dateApplied', 'Applied'],
-                      ['followUpDate', 'Follow-up'],
-                      ['updatedAt', 'Updated'],
-                    ] as const
-                  ).map(([field, label]) => (
-                    <th
-                      key={field}
-                      aria-sort={
-                        sort === field
-                          ? descending
-                            ? 'descending'
-                            : 'ascending'
-                          : 'none'
-                      }
-                    >
-                      <button onClick={() => sortBy(field)}>
-                        {label}
-                        <ArrowDownUp size={12} />
-                      </button>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((record) => (
-                  <tr key={record.id}>
-                    <td>
+          <>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>
                       <input
                         type="checkbox"
-                        aria-label={
-                          'Select ' + record.jobTitle + ' at ' + record.company
-                        }
-                        checked={selected.includes(record.id)}
-                        onChange={() => toggle(record.id)}
+                        aria-label="Select all visible applications"
+                        checked={allPageSelected}
+                        onChange={togglePage}
                       />
-                    </td>
-                    <td>
-                      <button
-                        className="role-link"
-                        onClick={() =>
-                          setDrawer({ id: record.id, editing: false })
+                    </th>
+                    {(
+                      [
+                        ['jobTitle', 'Role'],
+                        ['company', 'Company'],
+                        ['status', 'Status'],
+                        ['dateApplied', 'Applied'],
+                        ['followUpDate', 'Follow-up'],
+                        ['updatedAt', 'Updated'],
+                      ] as const
+                    ).map(([field, label]) => (
+                      <th
+                        key={field}
+                        aria-sort={
+                          sort === field
+                            ? descending
+                              ? 'descending'
+                              : 'ascending'
+                            : 'none'
                         }
                       >
-                        {record.jobTitle}
-                      </button>
-                      {record.jobUrl && (
-                        <a
-                          className="vacancy-shortcut"
-                          href={record.jobUrl}
+                        <button onClick={() => sortBy(field)}>
+                          {label}
+                          <ArrowDownUp size={12} />
+                        </button>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {pageRecords.map((record) => (
+                    <tr key={record.id}>
+                      <td>
+                        <input
+                          type="checkbox"
                           aria-label={
-                            'Open vacancy for ' +
+                            'Select ' +
                             record.jobTitle +
                             ' at ' +
                             record.company
                           }
-                          target="_blank"
-                          rel="noreferrer"
+                          checked={selectedIds.has(record.id)}
+                          onChange={() => toggle(record.id)}
+                        />
+                      </td>
+                      <td>
+                        <button
+                          className="role-link"
+                          onClick={() =>
+                            setDrawer({ id: record.id, editing: false })
+                          }
                         >
-                          <ExternalLink size={15} />
-                        </a>
-                      )}
-                      <div className="record-tags">
-                        {record.fictional && (
-                          <span className="tag">Fictional</span>
+                          {record.jobTitle}
+                        </button>
+                        {record.jobUrl && (
+                          <a
+                            className="vacancy-shortcut"
+                            href={record.jobUrl}
+                            aria-label={
+                              'Open vacancy for ' +
+                              record.jobTitle +
+                              ' at ' +
+                              record.company
+                            }
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <ExternalLink size={15} />
+                          </a>
                         )}
-                        {record.tags.map((tag) => (
-                          <span className="tag" key={tag}>
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                    <td>{record.company}</td>
-                    <td>
-                      <StatusSelect
-                        label={
-                          'Status for ' +
-                          record.jobTitle +
-                          ' at ' +
-                          record.company
-                        }
-                        value={record.status}
-                        onChange={(value) =>
-                          void run(
-                            () => service.setStatus([record], value),
-                            'Status updated',
-                          )
-                        }
-                      />
-                    </td>
-                    <td>{record.dateApplied ?? '—'}</td>
-                    <td className={followUpDue(record) ? 'due-date' : ''}>
-                      {record.followUpDate ?? '—'}
-                    </td>
-                    <td>{record.updatedAt.slice(0, 10)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                        <div className="record-tags">
+                          {record.fictional && (
+                            <span className="tag">Fictional</span>
+                          )}
+                          {record.tags.map((tag) => (
+                            <span className="tag" key={tag}>
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                      <td>{record.company}</td>
+                      <td>
+                        <StatusSelect
+                          label={
+                            'Status for ' +
+                            record.jobTitle +
+                            ' at ' +
+                            record.company
+                          }
+                          value={record.status}
+                          onChange={(value) =>
+                            void run(
+                              () => service.setStatus([record], value),
+                              'Status updated',
+                            )
+                          }
+                        />
+                      </td>
+                      <td>{record.dateApplied ?? '—'}</td>
+                      <td className={followUpDue(record) ? 'due-date' : ''}>
+                        {record.followUpDate ?? '—'}
+                      </td>
+                      <td>{record.updatedAt.slice(0, 10)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {pageCount > 1 && (
+              <nav
+                aria-label="Application pages"
+                className="tracker-caption inline-actions"
+              >
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={page === 1}
+                  onClick={() => setRequestedPage(page - 1)}
+                >
+                  Previous page
+                </button>
+                <span aria-live="polite">
+                  Page {page} of {pageCount} · {(page - 1) * pageSize + 1}–
+                  {Math.min(page * pageSize, visible.length)} of{' '}
+                  {visible.length}
+                </span>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={page === pageCount}
+                  onClick={() => setRequestedPage(page + 1)}
+                >
+                  Next page
+                </button>
+              </nav>
+            )}
+          </>
         ) : (
           <div className="kanban">
             {statuses

@@ -17,7 +17,7 @@ import {
 } from '../domain/productivity';
 import { localDate, type JobApplication } from '../domain/application';
 import { useNavigation } from '../state/navigation';
-import { useWorkspaceSnapshot } from './useWorkspaceSnapshot';
+import { useDashboardSnapshot } from './useWorkspaceSnapshot';
 import { categoryLabels } from '../domain/email/models';
 
 const icons = {
@@ -59,7 +59,7 @@ function rowDetail(
   );
 }
 export default function Dashboard({ now }: { now: Date }) {
-  const { snapshot, error } = useWorkspaceSnapshot();
+  const { snapshot, error } = useDashboardSnapshot();
   const { navigate, openApplications, openEmail } = useNavigation();
   const [includeFictional, setIncludeFictional] = useState(false);
   const today = localDate(now);
@@ -111,8 +111,9 @@ export default function Dashboard({ now }: { now: Date }) {
         <div className="inline-actions">
           <BriefcaseBusiness size={17} />
           <strong>
-            {visibleRecords.length} tracked{' '}
-            {visibleRecords.length === 1 ? 'vacancy' : 'vacancies'}
+            {snapshot
+              ? `${visibleRecords.length} tracked ${visibleRecords.length === 1 ? 'vacancy' : 'vacancies'}`
+              : 'Loading applications…'}
           </strong>
           <button
             className="secondary-button"

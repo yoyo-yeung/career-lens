@@ -186,6 +186,26 @@ describe('CSV portability', () => {
     ).toContain('Unsupported CareerLens CSV version.');
   });
 
+  it('retains the original source during CSV updates and reindexes changed vacancy identities', () => {
+    const existing = {
+      ...fullRecord,
+      company: 'Acme',
+      jobTitle: 'Developer',
+      jobReference: 'A1',
+    };
+    const rows = normalize(
+      'id,Company,Role,Job Reference,Description,Notes\napplication-1,Newco,Engineer,B2,Replacement text,Updated\nnew-id,Newco,Engineer,B2,,Second update\nother-id,Acme,Developer,A1,,Different vacancy',
+    );
+    const plan = buildCsvPlan(rows, [existing], 'update', {}, timestamp);
+    expect(plan.updated).toBe(2);
+    expect(plan.added).toBe(1);
+    expect(plan.changes[1]?.after.originalDescription).toBe(
+      existing.originalDescription,
+    );
+    expect(plan.changes[1]?.after.notes).toBe('Second update');
+    expect(plan.rows[2]?.candidates).toEqual([]);
+  });
+
   it('requires review for weak matches and supports all duplicate choices including same-file matches', () => {
     const existing = [
       { ...fullRecord, company: 'Acme', jobTitle: 'Dev', jobReference: 'A1' },
@@ -330,6 +350,23 @@ describe('transactional backup and import', () => {
     expect(exportActivitiesCsv(unsafe.activities)).not.toContain('secret');
   });
 
+  it('strips recognizable credentials from structured job URLs in CSV and JSON', () => {
+    const unsafe = {
+      ...fullRecord,
+      jobUrl:
+        'https://user:password@example.test/jobs/1?jobId=123&access_token=secret#access_token=fragment-secret',
+    };
+    const expected = 'https://example.test/jobs/1?jobId=123';
+    expect(parseCsv(exportCsv([unsafe])).applications[0]?.jobUrl).toBe(
+      expected,
+    );
+    expect(
+      backupSchema.parse({ version: 1, applications: [unsafe], activities: [] })
+        .applications[0]?.jobUrl,
+    ).toBe(expected);
+    expect(exportCsv([unsafe])).not.toContain('secret');
+  });
+
   it('validates unsupported versions, duplicate IDs and orphaned history before touching existing data', async () => {
     await repository.restoreBackup(backup(), 'replace');
     const before = await repository.snapshot();
@@ -445,6 +482,41 @@ describe('transactional backup and import', () => {
     await expect(
       repository.commit(plan.changes, before.applications),
     ).rejects.toThrow('since the import preview');
+  });
+
+  it('removes authentication values from legacy vacancy URLs without changing descriptions or history', async () => {
+    const name = 'credential-migration-' + crypto.randomUUID();
+    const legacy = new Dexie(name);
+    legacy.version(1).stores({
+      applications: 'id, status, company, updatedAt, followUpDate',
+      activities: 'id, applicationId, timestamp',
+    });
+    legacy
+      .version(2)
+      .stores({ preferences: 'id', emailMatches: 'id, applicationId' });
+    legacy.version(3).stores({
+      emailUpdates:
+        'id, &providerKey, fingerprint, threadKey, state, applicationId',
+    });
+    await legacy.table<JobApplication>('applications').add({
+      ...fullRecord,
+      jobUrl: 'https://user:pass@example.test/jobs/1?jobId=123&api_key=secret',
+    });
+    await legacy.table<ApplicationActivity>('activities').add(activity);
+    legacy.close();
+    const migrated = new CareerLensDatabase(name);
+    try {
+      const upgraded = new IndexedDBApplicationRepository(migrated);
+      const expected = {
+        ...fullRecord,
+        jobUrl: 'https://example.test/jobs/1?jobId=123',
+      };
+      expect(await upgraded.list()).toEqual([expected]);
+      expect(await migrated.applications.get(fullRecord.id)).toEqual(expected);
+      expect(await upgraded.activities(fullRecord.id)).toEqual([activity]);
+    } finally {
+      await migrated.delete();
+    }
   });
 
   it('preserves existing version-one database records through additive migration', async () => {

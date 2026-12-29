@@ -23,19 +23,45 @@ const optionalText = z.string().trim().optional();
 const date = z.string().date().optional();
 const amount = z.number().finite().nonnegative().optional();
 const timestamp = z.string().datetime();
+// Vacancy links may be copied from authenticated pages. Remove recognizable
+// authentication material while preserving ordinary job-reference parameters.
+const credentialParameter =
+  /^(?:access[_-]?token|refresh[_-]?token|id[_-]?token|oauth[_-]?token|auth[_-]?token|api[_-]?key|authorization|token|password)$/i;
+function safeReferenceUrl(value: string) {
+  const parsed = new URL(value);
+  const queryCredentials = [...parsed.searchParams.keys()].filter((key) =>
+    credentialParameter.test(key),
+  );
+  const fragmentCredentials = [
+    ...new URLSearchParams(parsed.hash.slice(1)).keys(),
+  ].some((key) => credentialParameter.test(key));
+  if (
+    !parsed.username &&
+    !parsed.password &&
+    !queryCredentials.length &&
+    !fragmentCredentials
+  )
+    return value;
+  parsed.username = '';
+  parsed.password = '';
+  queryCredentials.forEach((key) => parsed.searchParams.delete(key));
+  if (fragmentCredentials) parsed.hash = '';
+  return parsed.href;
+}
 const url = z
   .string()
   .url()
   .refine((value) => /^https?:\/\//i.test(value), 'Use an HTTP or HTTPS URL')
+  .transform(safeReferenceUrl)
   .optional();
 
 export const applicationFieldsSchema = z.object({
   company: z
-    .string({ required_error: 'Company is required' })
+    .string({ error: 'Company is required' })
     .trim()
     .min(1, 'Company is required'),
   jobTitle: z
-    .string({ required_error: 'Job title is required' })
+    .string({ error: 'Job title is required' })
     .trim()
     .min(1, 'Job title is required'),
   jobUrl: url,
@@ -143,22 +169,29 @@ function vacancyUrl(value?: string) {
     return undefined;
   }
 }
+// The same canonical keys drive interactive warnings and indexed CSV review.
+export function vacancyKeys(input: ApplicationInput) {
+  const company = folded(input.company);
+  const url = vacancyUrl(input.jobUrl);
+  const reference = folded(input.jobReference);
+  return {
+    url,
+    reference: reference ? JSON.stringify([company, reference]) : undefined,
+    role: JSON.stringify([company, folded(input.jobTitle)]),
+  };
+}
 export function duplicateVacancyEvidence(
   input: ApplicationInput,
   record: JobApplication,
 ) {
   const reasons: string[] = [];
-  const sameCompany = folded(input.company) === folded(record.company);
-  const url = vacancyUrl(input.jobUrl);
-  if (url && url === vacancyUrl(record.jobUrl)) reasons.push('Same job URL');
-  if (
-    sameCompany &&
-    input.jobReference &&
-    folded(input.jobReference) === folded(record.jobReference)
-  )
+  const left = vacancyKeys(input);
+  const right = vacancyKeys(record);
+  if (left.url && left.url === right.url) reasons.push('Same job URL');
+  if (left.reference && left.reference === right.reference)
     reasons.push('Same company and job reference');
   const strong = reasons.length > 0;
-  if (sameCompany && folded(input.jobTitle) === folded(record.jobTitle))
+  if (left.role === right.role)
     reasons.push('Similar company and role — may be a different vacancy');
   return { reasons, strong };
 }
@@ -198,9 +231,21 @@ export function queryApplications(
   followUpOnly = false,
   today = localDate(),
 ) {
-  const terms = query.normalize('NFKC').toLowerCase().trim().split(/\s+/);
+  const terms = query
+    .normalize('NFKC')
+    .toLowerCase()
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
   return records
     .filter((record) => {
+      if (
+        record.deletedAt ||
+        (status && record.status !== status) ||
+        (followUpOnly && !followUpDue(record, today))
+      )
+        return false;
+      if (!terms.length) return true;
       const searchable = [
         record.company,
         record.jobTitle,
@@ -223,12 +268,7 @@ export function queryApplications(
         .join(' ')
         .normalize('NFKC')
         .toLowerCase();
-      return (
-        !record.deletedAt &&
-        (!status || record.status === status) &&
-        terms.every((term) => searchable.includes(term)) &&
-        (!followUpOnly || followUpDue(record, today))
-      );
+      return terms.every((term) => searchable.includes(term));
     })
     .sort((a, b) => {
       const left = a[sort];

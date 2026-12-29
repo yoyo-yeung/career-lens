@@ -4,7 +4,7 @@ CareerLens is a static browser application. Application records, confirmed perso
 
 Imported HTML is converted to inert text. Attachments are skipped, and remote images and links are not loaded automatically. Complete email bodies, subjects and sender addresses are transient. Review records contain hashed identifiers, sender domain, timestamps, classification and matching evidence, decisions and permitted message references. Mailbox content is never sent to OpenRouter, another AI provider or analytics service.
 
-Optional OpenRouter processing is explicitly initiated for job advertisements. Its API key is kept in memory and excluded from application records and exports. CV text extraction is local, and only the personal skills you confirm are stored.
+Structured job URLs are stripped of embedded user information and recognizable authentication query or fragment parameters before storage and export. Optional OpenRouter processing is explicitly initiated for job advertisements. Its API key is kept in memory and excluded from application records and exports. CV text extraction is local, and only the personal skills you confirm are stored.
 
 Earlier versions supported Gmail and Outlook connections. Existing imported review records and confirmed activity history remain readable. Legacy sync configuration is no longer used. Previously authorised access can be removed through [Google account permissions](https://myaccount.google.com/permissions), [Microsoft personal account consent](https://account.live.com/consent/Manage) or [Microsoft organisational app permissions](https://myapps.microsoft.com/).
 

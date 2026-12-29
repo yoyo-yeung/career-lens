@@ -26,3 +26,23 @@ test('credential-free shell navigation and data management', async ({
     ),
   ).toBe(true);
 });
+
+test('shows recovery controls if a deferred workspace module cannot load', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.getByRole('heading', { name: 'Dashboard', level: 1 }).waitFor();
+  await page.route('**/assets/Applications-*.js', (route) => route.abort());
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  await nav.getByRole('button', { name: 'Applications' }).click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Unable to open this section',
+  );
+  await expect(
+    page.getByRole('button', { name: 'Reload CareerLens' }),
+  ).toBeEnabled();
+  await nav.getByRole('button', { name: 'Dashboard' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Dashboard', level: 1 }),
+  ).toBeVisible();
+});

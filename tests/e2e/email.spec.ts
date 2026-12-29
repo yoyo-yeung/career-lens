@@ -127,6 +127,12 @@ test('imports .eml and pasted messages locally with duplicate detection and safe
   await expect(
     page.getByRole('link', { name: 'Read the privacy policy.' }),
   ).toBeVisible();
+  // Email processing stays local even with a configured and enabled AI adapter.
+  await page.getByLabel('OpenRouter API key').fill('test-session-key');
+  await page.getByRole('button', { name: 'Use session key' }).click();
+  await page.getByLabel('Enable AI processing').check();
+  await page.getByLabel('Use AI extraction by default').check();
+  await expect(page.getByLabel('Use AI extraction by default')).toBeChecked();
   await nav.getByRole('button', { name: 'Applications' }).click();
   await page.getByRole('button', { name: 'New application' }).click();
   await page.getByLabel('Company', { exact: true }).fill('Example Meadow Co');
