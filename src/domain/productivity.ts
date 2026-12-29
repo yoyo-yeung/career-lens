@@ -80,7 +80,12 @@ export function queueRecords(
         );
     case 'assessments':
       return active
-        .filter((record) => record.status === 'Assessment')
+        .filter(
+          (record) =>
+            !['Accepted', 'Rejected', 'Withdrawn'].includes(record.status) &&
+            (record.status === 'Assessment' ||
+              Boolean(record.assessmentDeadline)),
+        )
         .sort((a, b) =>
           (a.assessmentDeadline ?? '9999').localeCompare(
             b.assessmentDeadline ?? '9999',

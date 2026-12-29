@@ -28,6 +28,7 @@ import {
   skillFrequency,
   uniqueSkills,
   cvSkillMentions,
+  isKnownTechnicalSkill,
   matchSkills,
 } from '../domain/skills';
 import { useWorkspaceSnapshot } from './useWorkspaceSnapshot';
@@ -339,6 +340,7 @@ function SkillsAnalytics({
   profile: string[];
 }) {
   const [title, setTitle] = useState('');
+  const [technicalOnly, setTechnicalOnly] = useState(false);
   const [draft, setDraft] = useState<string>();
   const [cv, setCv] = useState('');
   const [mentions, setMentions] = useState<string[]>([]);
@@ -351,7 +353,13 @@ function SkillsAnalytics({
     () => records.filter((record) => !title || record.jobTitle === title),
     [records, title],
   );
-  const skills = useMemo(() => skillFrequency(scoped), [scoped]);
+  const skills = useMemo(
+    () =>
+      skillFrequency(scoped).filter(
+        (row) => !technicalOnly || isKnownTechnicalSkill(row.skill),
+      ),
+    [scoped, technicalOnly],
+  );
   const values = draft ?? profile.join(', ');
   const record = records.find((item) => item.id === recordId) ?? records[0];
   const match = record ? matchSkills(record, profile) : undefined;
@@ -434,6 +442,14 @@ function SkillsAnalytics({
         with recorded skills. Counts use one occurrence per vacancy and
         requirement type.
       </p>
+      <label className="filter-check">
+        <input
+          type="checkbox"
+          checked={technicalOnly}
+          onChange={(event) => setTechnicalOnly(event.target.checked)}
+        />{' '}
+        Show recognised technical skills
+      </label>
       {skills.length ? (
         <div className="table-scroll">
           <table className="analytics-table">

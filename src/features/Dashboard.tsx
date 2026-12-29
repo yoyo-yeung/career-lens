@@ -31,17 +31,28 @@ const icons = {
 const details: Record<ApplicationQueue, string> = {
   awaiting: 'Applied, acknowledged or under review',
   interviews: 'Scheduled or date not yet recorded',
-  assessments: 'Assessment stage, including overdue deadlines',
+  assessments: 'Scheduled assessments and outstanding deadlines',
   'follow-ups': 'Due today or overdue',
   saved: 'Saved in the last 7 days',
   recent: 'Updated in the last 7 days',
 };
-function rowDetail(record: JobApplication, queue: ApplicationQueue) {
+function rowDetail(
+  record: JobApplication,
+  queue: ApplicationQueue,
+  today: string,
+) {
   if (queue === 'interviews')
     return record.interviewDate ?? 'Date not recorded';
-  if (queue === 'assessments')
-    return record.assessmentDeadline ?? 'Deadline not recorded';
-  if (queue === 'follow-ups') return record.followUpDate;
+  if (queue === 'assessments' || queue === 'follow-ups') {
+    const date =
+      queue === 'assessments' ? record.assessmentDeadline : record.followUpDate;
+    if (!date) return 'Date not recorded';
+    return date < today
+      ? 'Overdue · ' + date
+      : date === today
+        ? 'Due today'
+        : date;
+  }
   if (queue === 'awaiting') return record.dateApplied ?? record.status;
   return localDate(
     new Date(queue === 'saved' ? record.createdAt : record.updatedAt),
@@ -133,6 +144,7 @@ export default function Dashboard({ now }: { now: Date }) {
               queue={queue}
               records={records}
               includeFictional={includeFictional}
+              today={today}
             />
           ))}
           <section
@@ -183,6 +195,7 @@ export default function Dashboard({ now }: { now: Date }) {
               queue={queue}
               records={records}
               includeFictional={includeFictional}
+              today={today}
             />
           ))}
         </div>
@@ -199,10 +212,12 @@ function QueueCard({
   queue,
   records,
   includeFictional,
+  today,
 }: {
   queue: ApplicationQueue;
   records: JobApplication[];
   includeFictional: boolean;
+  today: string;
 }) {
   const open = useNavigation((state) => state.openApplications);
   const Icon = icons[queue];
@@ -235,7 +250,7 @@ function QueueCard({
                   </small>
                 </span>
                 <span className="dashboard-row-date">
-                  {rowDetail(record, queue)}
+                  {rowDetail(record, queue, today)}
                 </span>
               </button>
             </li>

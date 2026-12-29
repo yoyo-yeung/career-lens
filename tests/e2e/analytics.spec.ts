@@ -19,11 +19,17 @@ test('daily dashboard, contact reuse, saved filters and historical analytics wor
   await page.getByLabel('Date applied', { exact: true }).fill('2025-01-01');
   await page.getByLabel('Follow-up date', { exact: true }).fill('2025-01-02');
   await page
+    .getByLabel('Assessment deadline', { exact: true })
+    .fill('2025-01-03');
+  await page
     .getByLabel('Recruiter contact', { exact: true })
     .fill('Recruiter <recruiter@example.test>');
   await page
     .getByLabel('Required skills (comma-separated)')
     .fill('JS, PostgreSQL, React Native');
+  await page
+    .getByLabel('Desirable skills (comma-separated)')
+    .fill('Communication');
   await page
     .getByLabel('Job URL', { exact: true })
     .fill('https://example.test/vacancy/1');
@@ -45,6 +51,9 @@ test('daily dashboard, contact reuse, saved filters and historical analytics wor
     }),
   ).toHaveAttribute('href', 'https://example.test/vacancy/1');
   await nav.getByRole('button', { name: 'Dashboard' }).click();
+  const assessment = page.getByRole('region', { name: 'Pending assessments' });
+  await expect(assessment).toContainText('Backend Engineer');
+  await expect(assessment).toContainText('Overdue · 2025-01-03');
   const due = page.getByRole('region', { name: 'Follow-ups due' });
   await expect(due).toContainText('Backend Engineer');
   await due.getByRole('button', { name: /Backend Engineer/ }).click();
@@ -97,12 +106,24 @@ test('daily dashboard, contact reuse, saved filters and historical analytics wor
   await expect(
     page.getByText('1 recorded value · Median 50,000 (GBP / Annual)'),
   ).toBeVisible();
+  await expect(
+    page.getByRole('rowheader', { name: 'Communication', exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole('checkbox', { name: 'Show recognised technical skills' })
+    .check();
+  await expect(
+    page.getByRole('rowheader', { name: 'Communication', exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('rowheader', { name: 'JavaScript', exact: true }),
+  ).toBeVisible();
   await page
     .getByText('Import skill mentions from CV text', { exact: true })
     .click();
   await page
     .getByLabel('CV text', { exact: true })
-    .fill('Experienced in JavaScript and React Native.');
+    .fill('熟悉JavaScript和React Native。');
   await page.getByRole('button', { name: 'Find skill mentions' }).click();
   await page.getByRole('checkbox', { name: 'JavaScript', exact: true }).check();
   await page.getByRole('button', { name: 'Add confirmed skills' }).click();

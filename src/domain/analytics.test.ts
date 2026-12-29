@@ -18,6 +18,7 @@ import {
 import { dashboardQueues, queueRecords } from './productivity';
 import {
   cvSkillMentions,
+  isKnownTechnicalSkill,
   matchSkills,
   normaliseSkill,
   skillFrequency,
@@ -60,6 +61,24 @@ function event(
     type,
   };
 }
+
+const makeEmail = (id: string, fields: Record<string, unknown>) =>
+  emailUpdateSchema.parse({
+    id,
+    fingerprint: id,
+    receivedAt: '2025-01-03T12:00:00.000Z',
+    importedAt: '2025-01-10T12:00:00.000Z',
+    category: 'interview-invitation',
+    suggestedStatus: 'Interview',
+    classificationEvidence: [],
+    candidates: [],
+    ambiguous: false,
+    state: 'confirmed',
+    applicationId: 'a',
+    activityId: 'event',
+    reviewedAt: timestamp,
+    ...fields,
+  });
 describe('application analytics', () => {
   it('counts unique submissions and historical milestones, including a rejected interview', () => {
     const records = [
@@ -189,23 +208,6 @@ describe('application analytics', () => {
     });
   });
   it('uses confirmed email dates, ignores pending messages and respects a corrected category', () => {
-    const makeEmail = (id: string, fields: Record<string, unknown>) =>
-      emailUpdateSchema.parse({
-        id,
-        fingerprint: id,
-        receivedAt: '2025-01-03T12:00:00.000Z',
-        importedAt: '2025-01-10T12:00:00.000Z',
-        category: 'interview-invitation',
-        suggestedStatus: 'Interview',
-        classificationEvidence: [],
-        candidates: [],
-        ambiguous: false,
-        state: 'confirmed',
-        applicationId: 'a',
-        activityId: 'event',
-        reviewedAt: timestamp,
-        ...fields,
-      });
     const records = [record('a', 'Rejected', { dateApplied: '2025-01-01' })];
     const confirmed = makeEmail('a'.repeat(64), {});
     const pending = makeEmail('b'.repeat(64), {
@@ -231,6 +233,73 @@ describe('application analytics', () => {
       rejections: 1,
       medianDays: 2,
     });
+  });
+  it('counts confirmed application evidence without inventing a submission date or treating unsolicited contact as an application', () => {
+    const records = [
+      record('a', 'Saved'),
+      record('b', 'Recruiter contacted'),
+      record('c', 'Saved'),
+      record('d', 'Applied', { dateApplied: '2025-01-01' }),
+      record('e', 'Saved'),
+    ];
+    const acknowledgement = makeEmail('a'.repeat(64), {
+      applicationId: 'a',
+      category: 'acknowledgement',
+      suggestedStatus: 'Acknowledged',
+    });
+    const enquiry = makeEmail('b'.repeat(64), {
+      applicationId: 'b',
+      category: 'recruiter-enquiry',
+      suggestedStatus: 'Recruiter contacted',
+    });
+    const invitation = makeEmail('c'.repeat(64), { applicationId: 'c' });
+    const pending = makeEmail('e'.repeat(64), {
+      state: 'pending',
+      applicationId: undefined,
+      activityId: undefined,
+      reviewedAt: undefined,
+      category: 'acknowledgement',
+    });
+    const rows = applicationOutcomes(
+      records,
+      [],
+      [acknowledgement, enquiry, invitation, pending],
+    );
+    expect(outcomeMetrics(rows)).toMatchObject({
+      submitted: 3,
+      responses: 2,
+      meaningful: 1,
+      interviews: 1,
+      undated: 2,
+      durationCount: 0,
+    });
+    expect(
+      rows.find((row) => row.record.id === 'a')?.submittedDate,
+    ).toBeUndefined();
+    expect(rows.find((row) => row.record.id === 'b')?.submitted).toBe(false);
+    expect(rows.find((row) => row.record.id === 'e')?.submitted).toBe(false);
+  });
+  it('excludes timing when an earlier confirmed meaningful message has no receipt date', () => {
+    const records = [record('a', 'Interview', { dateApplied: '2025-01-01' })];
+    const interview = event('a1', 'a', 'Applied', 'Interview', '2025-01-10');
+    const earlier = makeEmail('a'.repeat(64), {
+      category: 'under-review',
+      suggestedStatus: 'Under review',
+      receivedAt: undefined,
+      importedAt: '2025-01-03T12:00:00.000Z',
+      reviewedAt: '2025-01-03T12:00:00.000Z',
+    });
+    expect(
+      outcomeMetrics(applicationOutcomes(records, [interview], [earlier])),
+    ).toMatchObject({
+      submitted: 1,
+      meaningful: 1,
+      interviews: 1,
+      durationCount: 0,
+    });
+    expect(
+      outcomeMetrics(applicationOutcomes(records, [interview], [])),
+    ).toMatchObject({ durationCount: 1, medianDays: 9 });
   });
   it('keeps salary units separate and missing data out of distributions', () => {
     const records = [
@@ -284,13 +353,18 @@ describe('daily productivity and skills', () => {
       record('a', 'Applied', {
         followUpDate: '2025-01-01',
         interviewDate: '2025-01-04',
+        assessmentDeadline: '2025-01-02',
       }),
-      record('b', 'Rejected', { followUpDate: '2025-01-01' }),
+      record('b', 'Rejected', {
+        followUpDate: '2025-01-01',
+        assessmentDeadline: '2025-01-01',
+      }),
       record('c', 'Interview', { interviewDate: '2025-01-05' }),
       record('d', 'Interview', { interviewDate: '2024-12-10' }),
       record('e', 'Assessment', { assessmentDeadline: '2025-01-03' }),
       record('f', 'Saved', { fictional: true }),
       record('g', 'Interview'),
+      record('h', 'Assessment'),
     ];
     expect(
       queueRecords(records, 'follow-ups', '2025-01-02').map((row) => row.id),
@@ -300,7 +374,7 @@ describe('daily productivity and skills', () => {
     ).toEqual(['a', 'c', 'g']);
     expect(
       queueRecords(records, 'assessments', '2025-01-02').map((row) => row.id),
-    ).toEqual(['e']);
+    ).toEqual(['a', 'e', 'h']);
     expect(
       dashboardQueues(records, [], false, '2025-01-02').queues.find(
         (group) => group.queue === 'saved',
@@ -354,6 +428,31 @@ describe('daily productivity and skills', () => {
         'Used React Native, JavaScript, C++ and PostgreSQL. Learning AngularJS.',
       ),
     ).toEqual(['AngularJS', 'C++', 'JavaScript', 'PostgreSQL', 'React Native']);
+  });
+  it('recognises multilingual and wrapped CV mentions without collapsing distinct technologies', () => {
+    const text =
+      '熟悉Python和SQL，React\nNative、JavaScript、C++、C#、ASP.NET。 SQL Server. PostgreSQL.';
+    expect(cvSkillMentions(text)).toEqual(
+      expect.arrayContaining([
+        'Python',
+        'SQL',
+        'SQL Server',
+        'React Native',
+        'JavaScript',
+        'C++',
+        'C#',
+        'ASP.NET',
+        'PostgreSQL',
+      ]),
+    );
+    expect(cvSkillMentions(text)).not.toContain('React');
+    expect(cvSkillMentions(text)).not.toContain('Java');
+    expect(cvSkillMentions(text)).not.toContain('.NET');
+    expect(cvSkillMentions('React Native '.repeat(3000))).toEqual([
+      'React Native',
+    ]);
+    expect(isKnownTechnicalSkill('k8s')).toBe(true);
+    expect(isKnownTechnicalSkill('Communication')).toBe(false);
   });
   it('round trips scheduling, expectation units and local productivity preferences', () => {
     const application = record('a', 'Interview', {

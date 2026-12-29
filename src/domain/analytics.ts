@@ -18,7 +18,6 @@ const submittedStatuses = new Set<Status>([
   'Applied',
   'Acknowledged',
   'Under review',
-  'Recruiter contacted',
   'Assessment',
   'Interview',
   'Offer',
@@ -166,7 +165,13 @@ export function applicationOutcomes(
         .sort()[0];
     const submitted = Boolean(
       submittedDate ||
-      evidence.some((item) => submittedStatuses.has(item.status)),
+      evidence.some((item) => submittedStatuses.has(item.status)) ||
+      emails.some(
+        (email) =>
+          email.category === 'acknowledgement' ||
+          (meaningfulCategories.has(email.category) &&
+            email.category !== 'recruiter-enquiry'),
+      ),
     );
     const statuses = new Set(evidence.map((item) => item.status));
     const emailMeaningful = emails.filter((email) =>
@@ -194,7 +199,7 @@ export function applicationOutcomes(
     // A prior undated milestone cannot be timed using a later response date.
     const earlierUndated =
       first &&
-      evidence.some(
+      (evidence.some(
         (item) =>
           meaningfulStatuses.has(item.status) &&
           !item.date &&
@@ -203,7 +208,11 @@ export function applicationOutcomes(
             (dated) =>
               dated.status === item.status && dated.date <= item.knownBy,
           ),
-      );
+      ) ||
+        emailMeaningful.some(
+          (email) =>
+            !email.receivedAt && email.importedAt.slice(0, 10) <= first,
+        ));
     const responseDays =
       submittedDate && first && first >= submittedDate && !earlierUndated
         ? (Date.parse(first) - Date.parse(submittedDate)) / 86400000

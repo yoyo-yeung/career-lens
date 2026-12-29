@@ -71,6 +71,9 @@ export function normaliseSkill(value: string) {
   const cleaned = value.trim().replace(/\s+/g, ' ');
   return aliasLookup.get(fold(cleaned)) ?? cleaned;
 }
+export function isKnownTechnicalSkill(value: string) {
+  return aliasLookup.has(fold(value));
+}
 export function uniqueSkills(values: string[]) {
   const found = new Map<string, string>();
   for (const value of values) {
@@ -128,33 +131,47 @@ export function cvSkillMentions(text: string, recordedSkills: string[] = []) {
     for (const value of values) candidates.set(fold(value), canonical);
   for (const skill of uniqueSkills(recordedSkills))
     candidates.set(fold(skill), skill);
-  // Longer phrases take precedence over substrings such as React in React Native.
-  // Short ambiguous aliases are only accepted with their explicit canonical spelling, or via manual entry.
+  // Scan longer phrases first so React Native cannot also count as React.
+  // Track occupied text positions rather than retaining every repeated mention.
   const source = text.normalize('NFKC').slice(0, 200000);
-  const matches: { start: number; end: number; skill: string }[] = [];
+  const occupied = new Uint8Array(source.length);
+  const found = new Set<string>();
   for (const [term, skill] of [...candidates].sort(
     ([a], [b]) => b.length - a.length,
   )) {
-    if (['c', 'go', 'js', 'ts', 'vue', 'rest'].includes(term)) continue;
-    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (
+      term.length > 150 ||
+      ['c', 'go', 'js', 'ts', 'vue', 'rest'].includes(term)
+    )
+      continue;
+    // Latin technical names often occur directly next to Chinese or Japanese text.
+    // Latin letters and digits still prevent matches inside longer technology names.
+    const boundary = /^[\u0020-\u007e]+$/.test(term)
+      ? '\\p{Script=Latin}\\p{N}'
+      : '\\p{L}\\p{N}';
+    const escaped = term
+      .split(' ')
+      .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('\\s+');
     const regex = new RegExp(
-      '(?<![\\p{L}\\p{N}_+#.])' +
+      '(?<![' +
+        boundary +
+        '_+#.])' +
         escaped +
-        '(?![\\p{L}\\p{N}_+#]|\\.[\\p{L}\\p{N}])',
+        '(?![' +
+        boundary +
+        '_+#]|\\.[' +
+        boundary +
+        '])',
       'giu',
     );
     for (const match of source.matchAll(regex)) {
-      const start = match.index,
-        end = start + match[0].length;
-      if (
-        !matches.some(
-          (existing) => start < existing.end && end > existing.start,
-        )
-      )
-        matches.push({ start, end, skill });
+      const start = match.index;
+      const end = start + match[0].length;
+      if (occupied.subarray(start, end).includes(1)) continue;
+      occupied.fill(1, start, end);
+      found.add(skill);
     }
   }
-  return uniqueSkills(matches.map((match) => match.skill)).sort((a, b) =>
-    a.localeCompare(b),
-  );
+  return uniqueSkills([...found]).sort((a, b) => a.localeCompare(b));
 }
