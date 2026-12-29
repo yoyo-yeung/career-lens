@@ -106,7 +106,7 @@ npm run build:extension
 
 Open `chrome://extensions` or `edge://extensions`, enable Developer mode, choose **Load unpacked** and select `extension/dist/`.
 
-In CareerLens, open **Settings → Browser extension** or choose **Import extension capture** when adding an application. Both provide a ZIP download and installation instructions for Chrome and Edge. Extract the archive before choosing **Load unpacked**.
+On the CareerLens demo dashboard, find **CareerLens browser extension** and select **Download extension (ZIP)**. The download and Chrome/Edge installation instructions are also available in Settings and when choosing **Import extension capture** for a new application. Extract the archive before choosing **Load unpacked**.
 
 The development and production build scripts automatically build and package the extension using the system `zip` command. The production archive is available at `dist/downloads/careerlens-job-capture.zip`. A successful CI run also provides a **careerlens-job-capture** artifact. No extension marketplace publication has been performed.
 

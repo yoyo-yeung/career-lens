@@ -1096,6 +1096,25 @@ button:disabled {
 .extension-setup code {
   overflow-wrap: anywhere;
 }
+.dashboard-extension {
+  padding: 20px 24px;
+}
+.dashboard-extension .extension-setup {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  margin: 4px 0 0;
+}
+.dashboard-extension .extension-setup p {
+  margin: 0;
+}
+.dashboard-extension .extension-setup details {
+  grid-column: 1 / -1;
+}
+@media (max-width: 640px) {
+  .dashboard-extension .extension-setup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .capture-hint {
   font-size: 12px;
 }

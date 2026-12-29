@@ -15,7 +15,7 @@ The unpacked extension is generated in `extension/dist/`. That directory contain
 
 ## Download and package
 
-Open **Settings → Browser extension** in CareerLens, or choose **Import extension capture** when adding an application, to download the ZIP and view installation instructions. The GitHub Actions workflow builds and tests the extension, uploads a **careerlens-job-capture** artifact, and includes the ZIP archive in the deployed site's `downloads/careerlens-job-capture.zip` path. The live Pages deployment is pending verification.
+On the CareerLens dashboard, select **Download extension (ZIP)** under **CareerLens browser extension** and expand the installation and usage instructions. The same download is available in Settings and when choosing **Import extension capture** for a new application. The GitHub Actions workflow builds and tests the extension, uploads a **careerlens-job-capture** artifact, and includes the ZIP archive in the deployed site's `downloads/careerlens-job-capture.zip` path. The live Pages deployment is pending verification.
 
 The development and production build commands automatically generate the archive with the system `zip` utility (available on macOS and commonly installed on Linux). For a production archive, run:
 

@@ -55,7 +55,7 @@
 - [x] Document the implementation audit, security fixes, performance measurements and validation in [Implementation review](docs/implementation-review.md).
 - [x] Add an explicit fictional workspace loader and isolate fictional email reviews from real applications.
 - [x] Prepare pull-request validation, main-branch Pages deployment, tested extension packaging and an MIT licence.
-- [x] Provide an in-app extension ZIP download and Chrome/Edge installation instructions in Settings and the extension import workflow.
+- [x] Provide an in-app extension ZIP download and Chrome/Edge installation instructions on the demo dashboard, in Settings and in the extension import workflow.
 - [x] Capture actual production screenshots and document the credential-free demo, architecture, limitations and release status.
 - [x] Run clean installation, lint, formatting, type checks, 77 unit/integration tests, 24 static-production browser tests and 7 extension browser tests; verify the release extension archive.
 - [ ] Verify live GitHub Pages deployment after repository configuration.

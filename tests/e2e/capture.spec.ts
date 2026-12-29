@@ -6,10 +6,18 @@ test('downloads the extension and shows installation instructions', async ({
 }) => {
   await page.goto('./');
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
-  await nav.getByRole('button', { name: 'Settings' }).click();
   const downloadLink = page.getByRole('link', {
     name: 'Download extension (ZIP)',
   });
+  const dashboardExtension = page.getByRole('region', {
+    name: 'CareerLens browser extension',
+  });
+  await expect(
+    dashboardExtension.getByRole('link', { name: 'Download extension (ZIP)' }),
+  ).toBeVisible();
+  await dashboardExtension
+    .getByText('Installation and usage instructions', { exact: true })
+    .click();
   await expect(
     page.getByText('chrome://extensions', { exact: true }),
   ).toBeVisible();
@@ -23,6 +31,11 @@ test('downloads the extension and shows installation instructions', async ({
   const archive = await readFile(await download.path());
   expect(archive.subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
   expect(archive.includes('manifest.json')).toBe(true);
+  await nav.getByRole('button', { name: 'Settings' }).click();
+  await expect(downloadLink).toBeVisible();
+  await expect(
+    page.getByText('chrome://extensions', { exact: true }),
+  ).toBeVisible();
   await nav.getByRole('button', { name: 'Applications' }).click();
   await page.getByRole('button', { name: 'New application' }).click();
   await page.getByLabel('Capture method').selectOption('extension');

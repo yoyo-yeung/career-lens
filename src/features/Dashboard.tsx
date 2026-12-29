@@ -21,6 +21,7 @@ import { useNavigation } from '../state/navigation';
 import { useDashboardSnapshot } from './useWorkspaceSnapshot';
 import { categoryLabels } from '../domain/email/models';
 import { storageMessage } from './applicationContext';
+import ExtensionSetup from './ExtensionSetup';
 
 const icons = {
   awaiting: Clock3,
@@ -187,6 +188,13 @@ export default function Dashboard({ now }: { now: Date }) {
           {demoError}
         </p>
       )}
+      <section
+        className="panel dashboard-extension"
+        aria-labelledby="dashboard-extension-heading"
+      >
+        <h2 id="dashboard-extension-heading">CareerLens browser extension</h2>
+        <ExtensionSetup />
+      </section>
       {error && (
         <p role="alert" className="error-message">
           {error}
