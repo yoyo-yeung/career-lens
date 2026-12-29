@@ -33,6 +33,7 @@ export const categoryLabels: Record<EmailCategory, string> = {
 };
 const optionalId = z.string().trim().min(1).max(1000).optional();
 const datetime = z.string().datetime();
+// Retained on persisted reviews for compatibility with earlier mailbox imports and backups.
 const mailboxFields = {
   mailboxReferenceKey: z
     .string()
@@ -88,10 +89,7 @@ export const emailMessageSchema = z
     subject: z.string().trim().max(1000).default(''),
     receivedAt: datetime.optional(),
     content: z.string().max(100_000),
-    source: z
-      .enum(['paste', 'eml', 'demo', 'gmail', 'outlook'])
-      .default('paste'),
-    ...mailboxFields,
+    source: z.enum(['paste', 'eml', 'demo']).default('paste'),
   })
   .refine((value) => Boolean(value.subject || value.content.trim()), {
     message: 'Enter an email subject or message content.',
@@ -183,7 +181,7 @@ export function senderDomain(sender?: string) {
   return address && /^[a-z0-9.-]+$/.test(address) ? address : undefined;
 }
 
-export async function hashText(value: string) {
+async function hashText(value: string) {
   const digest = await crypto.subtle.digest(
     'SHA-256',
     new TextEncoder().encode(value),

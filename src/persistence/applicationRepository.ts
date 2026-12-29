@@ -179,41 +179,6 @@ export class IndexedDBApplicationRepository implements ApplicationRepository {
     );
   }
 
-  async removeMailboxReference(referenceKey: string) {
-    await this.db.transaction(
-      'rw',
-      this.db.emailUpdates,
-      this.db.emailMatches,
-      async () => {
-        const ids = await this.db.emailUpdates
-          .filter((update) => update.mailboxReferenceKey === referenceKey)
-          .primaryKeys();
-        await this.db.emailUpdates.bulkDelete(ids);
-        await this.db.emailMatches.bulkDelete(ids);
-      },
-    );
-  }
-
-  async removeMailboxData(provider: 'gmail' | 'outlook') {
-    return this.db.transaction(
-      'rw',
-      this.db.emailUpdates,
-      this.db.emailMatches,
-      async () => {
-        const updates = await this.db.emailUpdates
-          .filter((update) => update.mailboxProvider === provider)
-          .toArray();
-        await this.db.emailUpdates.bulkDelete(
-          updates.map((update) => update.id),
-        );
-        await this.db.emailMatches.bulkDelete(
-          updates.map((update) => update.id),
-        );
-        return updates.length;
-      },
-    );
-  }
-
   async emailUpdates() {
     return (await this.db.emailUpdates.toArray())
       .map((value) => emailUpdateSchema.parse(value))

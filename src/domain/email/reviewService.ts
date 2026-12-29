@@ -41,7 +41,6 @@ export interface EmailReviewRepository {
   ): Promise<{ update: EmailUpdate; duplicate: boolean }>;
   confirmEmailUpdate(id: string, review: EmailReview): Promise<EmailUpdate>;
   dismissEmailUpdate(id: string): Promise<EmailUpdate>;
-  removeMailboxReference?(referenceKey: string): Promise<void>;
 }
 export class EmailReviewService {
   constructor(
@@ -63,9 +62,6 @@ export class EmailReviewService {
         : this.matcher.match(message, records, previous, keys.threadKey);
     const update = emailUpdateSchema.parse({
       ...keys,
-      mailboxProvider: message.mailboxProvider,
-      mailboxReferenceKey: message.mailboxReferenceKey,
-      originalMessageUrl: message.originalMessageUrl,
       senderDomain: senderDomain(message.sender),
       receivedAt: message.receivedAt,
       importedAt: new Date().toISOString(),
@@ -86,9 +82,6 @@ export class EmailReviewService {
           ? classification.excerpt
           : undefined,
     };
-  }
-  async removeMailboxReference(referenceKey: string) {
-    await this.repository.removeMailboxReference?.(referenceKey);
   }
   list() {
     return this.repository.emailUpdates();

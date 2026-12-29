@@ -41,52 +41,35 @@
     <h1>Privacy policy</h1>
     <p>
       CareerLens is a static application that runs in your browser. Application
-      records and review history are stored locally in IndexedDB. Mailbox
-      integration is optional and the developers operate no mailbox-processing
-      server.
+      records, confirmed personal skills and review history are stored locally
+      in IndexedDB.
     </p>
-    <h2>Mailbox access and use</h2>
+    <h2>Local email review</h2>
     <p>
-      When you connect Gmail or Outlook, your browser communicates directly with
-      the selected identity provider and mailbox API. CareerLens requests
-      read-only permission to your mailbox to find recruitment correspondence
-      within the configured date and filters, classify it and suggest matches to
-      your applications. You confirm any application changes. The underlying
-      permission covers the mailbox; filters only narrow queries.
-    </p>
-    <p>
-      CareerLens does not send, modify or delete mailbox messages. It skips
-      attachments and converts HTML to inert text without loading remote
-      resources or following links. Complete message text, subjects and sender
-      addresses are transient. Review records retain hashed identifiers, sender
-      domain, timestamps, classification and matching evidence, review decisions
-      and permitted original-message references. Mailbox content is never shared
-      with OpenRouter, any other AI provider or analytics service.
-    </p>
-    <p>
-      Use of information received from Google APIs follows the
-      <a
-        href="https://developers.google.com/terms/api-services-user-data-policy"
-        >Google API Services User Data Policy</a
-      >, including Limited Use. Microsoft mailbox access follows the
-      <a
-        href="https://learn.microsoft.com/en-us/legal/microsoft-apis/terms-of-use"
-        >Microsoft APIs Terms of Use</a
-      >.
+      Recruitment emails are processed when you paste a message, import an .eml
+      file or choose a fictional demo example. CareerLens does not connect to
+      your mailbox. It skips attachments and converts HTML to inert text without
+      loading remote resources or following links automatically. Complete
+      message text, subjects and sender addresses are transient. Review records
+      retain hashed identifiers, sender domain, timestamps, classification and
+      matching evidence, decisions and permitted message references. Mailbox
+      content is never sent to OpenRouter, another AI provider or analytics
+      service.
     </p>
     <h2>Storage and credentials</h2>
     <p>
-      OAuth credentials are held in memory. Public client IDs, filtering
-      preferences, account-scoped sync references and counts are stored locally,
-      outside JSON backups and CSV exports. Review metadata and confirmed
-      application history may appear in user-created backups. Protect downloaded
-      files and delete those you no longer need.
+      Optional OpenRouter processing is explicitly initiated for job
+      advertisements; the API key is kept in memory. CV text extraction is
+      local, and only confirmed personal skills are stored. Backups can include
+      application history, preferences and permitted review metadata. Protect
+      downloaded files and delete those you no longer need.
     </p>
-    <h2>Control and deletion</h2>
+    <h2>Previous mailbox connections</h2>
     <p>
-      Disconnect in Settings to end local access. Gmail attempts to revoke
-      consent when an active token is available. You can revoke data access at
-      any time through
+      Earlier versions supported Gmail and Outlook connections. Existing
+      imported reviews and confirmed history remain readable. Earlier sync
+      configuration is no longer used. If you previously authorised access, you
+      can remove consent from
       <a href="https://myaccount.google.com/permissions"
         >Google account permissions</a
       >,
@@ -96,11 +79,13 @@
       or
       <a href="https://myapps.microsoft.com/"
         >Microsoft organisational app permissions</a
-      >. Confirm removal of local mailbox data in Settings to delete suggestions
-      and sync references. Confirmed application records and history remain
-      under your control. Delete those records separately if desired, or clear
-      site storage to erase all local CareerLens data. Backup files you
-      downloaded remain under your control.
+      >.
+    </p>
+    <h2>Control and deletion</h2>
+    <p>
+      Manage application records in CareerLens or clear site storage to erase
+      all local CareerLens data. Backup files you downloaded remain under your
+      control.
     </p>
     <p>
       GitHub Pages hosts CareerLens static assets and its own privacy practices

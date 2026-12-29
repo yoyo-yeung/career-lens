@@ -1,6 +1,4 @@
 import EmailUpdates from './features/EmailUpdates';
-import MailboxSettings from './features/MailboxSettings';
-import { foregroundMailboxTick } from './features/mailboxContext';
 import AiSettings from './features/AiSettings';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { repository, storageMessage } from './features/applicationContext';
@@ -57,7 +55,13 @@ function SettingsPage() {
         <AiSettings />
       </section>
       <section className="panel">
-        <MailboxSettings />
+        <h2>Privacy</h2>
+        <p>
+          CareerLens stores your workspace in this browser.{' '}
+          <a href="./privacy.html" target="_blank" rel="noreferrer">
+            Read the privacy policy.
+          </a>
+        </p>
       </section>
     </>
   );
@@ -74,10 +78,8 @@ export default function App() {
       .initialisePreferences()
       .catch((error) => setWorkspaceError(storageMessage(error)));
     const timer = window.setInterval(() => setNow(new Date()), 60_000);
-    const mailboxTimer = window.setInterval(foregroundMailboxTick, 15_000);
     return () => {
       window.clearInterval(timer);
-      window.clearInterval(mailboxTimer);
     };
   }, []);
   useEffect(() => {

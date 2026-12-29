@@ -4,11 +4,6 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   base: './',
-  build: {
-    rollupOptions: {
-      input: { main: 'index.html', auth: 'auth-redirect.html' },
-    },
-  },
   plugins: [react(), tailwindcss()],
   test: {
     environment: 'jsdom',

@@ -29,8 +29,7 @@
 - [x] Deterministically classify recruitment messages and rank candidate applications with exact, thread, date, sender and Fuse.js similarity evidence.
 - [x] Provide a review queue with explicit confirmation, edited status, dismissal, unmatched acknowledgement creation, duplicate detection and chronology guards.
 - [x] Evaluate classification and matching on labelled fictional fixtures, and test transactional persistence and desktop/mobile workflows.
-- [x] Implement optional Gmail and Outlook browser adapters, foreground synchronisation and local review.
-- [ ] Validate with authorised live test accounts and complete applicable provider approval before public OAuth release.
+- [x] Keep the public demo credential-free with manual email imports and fictional examples. Earlier connected mailbox adapters were removed.
 
 ## Milestone 3 — Analytics
 

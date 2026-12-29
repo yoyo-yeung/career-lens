@@ -645,6 +645,46 @@ describe('transactional email review', () => {
     ).toBe('Assessment');
   });
 
+  it('retains previously connected mailbox reviews and deduplicates manual copies after connector removal', async () => {
+    const input = fixture('ack-1').message;
+    const pending = await service.importMessage(input);
+    await service.confirm(pending.update.id, {
+      action: 'existing',
+      applicationId: backend,
+      status: 'Acknowledged',
+    });
+    const snapshot = await repository.snapshot();
+    const legacy = backupSchema.parse({
+      version: 2,
+      ...snapshot,
+      emailUpdates: snapshot.emailUpdates?.map((update) => ({
+        ...update,
+        mailboxProvider: 'gmail',
+        mailboxReferenceKey: 'a'.repeat(64),
+        originalMessageUrl:
+          'https://mail.google.com/mail/u/0/#all/example-thread',
+      })),
+    });
+    await repository.restoreBackup(legacy, 'replace');
+    const restored = await repository.emailUpdates();
+    expect(restored[0]).toMatchObject({
+      mailboxProvider: 'gmail',
+      originalMessageUrl:
+        'https://mail.google.com/mail/u/0/#all/example-thread',
+      state: 'confirmed',
+    });
+    expect((await service.importMessage(input)).duplicate).toBe(true);
+    expect(await repository.emailUpdates()).toEqual(restored);
+    expect(await repository.activities(backend)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: 'email-update',
+          newStatus: 'Acknowledged',
+        }),
+      ]),
+    );
+  });
+
   it('restores minimum review metadata and linked history across browsers without losing deduplication', async () => {
     const pending = await service.importMessage(fixture('ack-1').message);
     await service.confirm(pending.update.id, {

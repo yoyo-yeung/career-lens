@@ -119,6 +119,14 @@ test('imports .eml and pasted messages locally with duplicate detection and safe
   });
   await page.goto('./');
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  await nav.getByRole('button', { name: 'Settings' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Email integration' }),
+  ).toHaveCount(0);
+  await expect(page.getByLabel('Google OAuth client ID')).toHaveCount(0);
+  await expect(
+    page.getByRole('link', { name: 'Read the privacy policy.' }),
+  ).toBeVisible();
   await nav.getByRole('button', { name: 'Applications' }).click();
   await page.getByRole('button', { name: 'New application' }).click();
   await page.getByLabel('Company', { exact: true }).fill('Example Meadow Co');
@@ -130,6 +138,7 @@ test('imports .eml and pasted messages locally with duplicate detection and safe
   await page.getByLabel('Date applied').fill('2026-01-01');
   await page.getByRole('button', { name: 'Save application' }).click();
   await nav.getByRole('button', { name: 'Email updates' }).click();
+  await expect(page.getByRole('button', { name: 'Sync now' })).toHaveCount(0);
   const eml = [
     'From: jobs@example.test',
     'Subject: We have your application! Example Meadow Co',
