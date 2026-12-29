@@ -51,6 +51,7 @@ test('downloads the extension and shows installation instructions', async ({
 test('local job capture preserves raw source and allows independent summary changes', async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   const external: string[] = [];
   await page.route('https://**/*', (route) => {
     external.push(route.request().url());
@@ -87,12 +88,18 @@ test('local job capture preserves raw source and allows independent summary chan
   await expect(page.getByLabel('Original job description')).toHaveValue(source);
   await expect(page.getByLabel('Generated summary')).not.toHaveValue('');
   await page.getByRole('button', { name: 'Save application' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText('Application created');
   await page.getByRole('button', { name: 'QA Engineer', exact: true }).click();
   await expect(page.getByRole('dialog')).toContainText(source);
   await page.getByRole('button', { name: 'Edit application' }).click();
   await page.getByRole('button', { name: 'Delete summary' }).click();
   await expect(page.getByLabel('Generated summary')).toHaveValue('');
   await page.getByRole('button', { name: 'Save application' }).click();
+  // The save handler commits IndexedDB before closing the drawer. Reloading
+  // immediately after the click can interrupt the pending transaction in CI.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText('Application updated');
   await page.reload();
   await nav.getByRole('button', { name: 'Applications' }).click();
   await page.getByRole('button', { name: 'QA Engineer', exact: true }).click();
@@ -102,6 +109,14 @@ test('local job capture preserves raw source and allows independent summary chan
   await page.getByRole('button', { name: 'Regenerate summary' }).click();
   await expect(page.getByLabel('Generated summary')).not.toHaveValue('');
   await page.getByRole('button', { name: 'Save application' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText('Application updated');
+  await page.reload();
+  await nav.getByRole('button', { name: 'Applications' }).click();
+  await page.getByRole('button', { name: 'QA Engineer', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit application' }).click();
+  await expect(page.getByLabel('Generated summary')).not.toHaveValue('');
+  await expect(page.getByLabel('Original job description')).toHaveValue(source);
   expect(external).toEqual([]);
   expect(
     await page.evaluate(
@@ -201,6 +216,8 @@ test('AI settings and per-capture consent gate mocked free-model requests', asyn
   await expect(page.getByLabel('Generated summary')).toHaveValue('');
   expect(requests).toHaveLength(2);
   await page.getByRole('button', { name: 'Save application' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText('Application created');
   await page.reload();
   await nav.getByRole('button', { name: 'Settings' }).click();
   await expect(page.getByRole('button', { name: 'Clear key' })).toBeDisabled();
