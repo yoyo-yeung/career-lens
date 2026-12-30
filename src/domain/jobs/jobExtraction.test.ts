@@ -460,6 +460,59 @@ describe('optional OpenRouter processing', () => {
     expect(request).toHaveBeenCalledTimes(3);
   });
 
+  it('requests concise summaries with more output capacity and reports truncated responses', async () => {
+    const particle = {
+      ...model,
+      id: 'particle-ai/particle-1:free',
+      reasoning: { mandatory: false, supported_efforts: ['high', 'none'] },
+    };
+    const request = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(response({ data: [particle] }))
+      .mockResolvedValueOnce(
+        response({
+          choices: [
+            {
+              message: { content: '{"sections":[{"heading":"Role overview"' },
+              finish_reason: 'length',
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(response({ data: [particle] }))
+      .mockResolvedValueOnce(
+        response({
+          choices: [{ message: { content: null }, finish_reason: 'length' }],
+        }),
+      )
+      .mockResolvedValueOnce(response({ data: [particle] }))
+      .mockResolvedValueOnce(completion(sections));
+    const summariser = new JobSummarisationService(
+      new OpenRouterSummariser(
+        new OpenRouterClient('key', request),
+        particle.id,
+      ),
+    );
+    for (let i = 0; i < 2; i++) {
+      const result = await summariser.summarise(source, {}, 'ai', true);
+      expect(result.method).toBe('local');
+      expect(result.warnings.join(' ')).toContain('output token limit reached');
+    }
+    const result = await summariser.summarise(source, {}, 'ai', true);
+    expect(result.method).toBe('ai');
+    expect(result.summary).toContain('Fictional Bright Lab');
+    const body = JSON.parse(String(request.mock.calls[1]![1]?.body));
+    expect(body.max_tokens).toBe(4096);
+    expect(body.reasoning).toEqual({ effort: 'none' });
+    expect(body.messages[0].content).toContain('1–3 short excerpts');
+    expect(
+      body.response_format.json_schema.schema.properties.sections,
+    ).toMatchObject({
+      maxItems: 5,
+      items: { properties: { passages: { maxItems: 5 } } },
+    });
+  });
+
   it('rejects invalid output and blocks identifiable email content before a model request', async () => {
     const request = vi
       .fn<typeof fetch>()

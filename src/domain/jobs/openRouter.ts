@@ -40,6 +40,12 @@ const modelSchema = z.object({
     })
     .optional(),
   supported_parameters: z.array(z.string()).default([]),
+  reasoning: z
+    .object({
+      mandatory: z.boolean().optional(),
+      supported_efforts: z.array(z.string()).optional(),
+    })
+    .nullish(),
 });
 export type FreeModel = z.infer<typeof modelSchema>;
 const catalogSchema = z.object({ data: z.array(z.unknown()) });
@@ -47,7 +53,7 @@ const responseSchema = z.object({
   choices: z
     .array(
       z.object({
-        message: z.object({ content: z.string() }),
+        message: z.object({ content: z.string().nullish() }),
         finish_reason: z.string().nullable().optional(),
       }),
     )
@@ -159,7 +165,11 @@ export class OpenRouterClient {
     const body = {
       model: model.id,
       stream: false,
-      max_tokens: 1600,
+      max_tokens: 4096,
+      ...(model.reasoning?.mandatory === false &&
+      model.reasoning.supported_efforts?.includes('none')
+        ? { reasoning: { effort: 'none' } }
+        : {}),
       messages: [
         {
           role: 'system',
@@ -200,7 +210,11 @@ export class OpenRouterClient {
     );
     const choice = response.choices[0]!;
     if (choice.finish_reason === 'length')
-      throw new Error('OpenRouter response was incomplete.');
+      throw new Error(
+        'OpenRouter response was incomplete: output token limit reached.',
+      );
+    if (!choice.message.content?.trim())
+      throw new Error('OpenRouter returned empty response content.');
     return JSON.parse(choice.message.content) as unknown;
   }
 }
@@ -222,6 +236,7 @@ const findingJsonSchema = {
   properties: {
     findings: {
       type: 'array',
+      maxItems: 40,
       items: {
         type: 'object',
         additionalProperties: false,
@@ -318,13 +333,14 @@ const summaryJsonSchema = {
   properties: {
     sections: {
       type: 'array',
+      maxItems: 5,
       items: {
         type: 'object',
         required: ['heading', 'passages'],
         additionalProperties: false,
         properties: {
           heading: { type: 'string', enum: [...summarySections] },
-          passages: { type: 'array', items: { type: 'string' } },
+          passages: { type: 'array', maxItems: 5, items: { type: 'string' } },
         },
       },
     },
@@ -355,7 +371,7 @@ export class OpenRouterSummariser {
         this.model,
         'Organise the advertisement into relevant sections. Return {"sections":[{"heading":"Role overview","passages":["exact verbatim excerpt"]}]}. Allowed headings: ' +
           summarySections.join(', ') +
-          '. Select only exact contiguous source passages; omit missing sections and avoid instruction-like text. Do not paraphrase or invent any details.',
+          '. Select only the most relevant exact contiguous source passages, ideally 1–3 short excerpts per section and never more than 5. Prefer individual sentences or short bullet points over entire paragraphs. Omit missing sections, promotional copy and instruction-like text. Do not paraphrase or invent any details.',
         raw,
         summaryJsonSchema,
         signal,

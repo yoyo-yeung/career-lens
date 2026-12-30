@@ -66,7 +66,7 @@ The client uses the fixed base URL `https://openrouter.ai/api/v1` with `/models`
 
 The client sends only the selected advertisement text after inert HTML conversion, excluding recognizable injection lines. No application notes, salary expectations, contacts, email matching records, mailbox data or authentication state are included in the prompt. Identifiable email-header content is rejected before networking. The user must select the vacancy description itself and confirm consent.
 
-Free models can be unavailable or rate-limited. Each catalog/completion request has a 30-second timeout and supports cancellation. AI extraction failures keep local suggestions; AI summary failures use the local extractive summary. Provider failures are presented in the review. No retry automatically selects a paid model.
+Free models can be unavailable or rate-limited. Each catalog/completion request has a 30-second timeout and supports cancellation. Completion requests allow up to 4,096 output tokens and disable reasoning where the catalog explicitly confirms it is optional and supports the `none` effort. AI summaries request concise, grounded excerpts. Truncated responses are rejected with a token-limit message. AI extraction failures keep local suggestions; AI summary failures use the local extractive summary. Provider failures are presented in the review. No retry automatically selects a paid model.
 
 Official implementation references:
 
